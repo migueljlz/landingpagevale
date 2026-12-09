@@ -1,0 +1,25 @@
+# Muse Club ❤️ — Galería de chicas IA
+
+## Local
+```
+npm install
+npm run dev        # http://localhost:3000  ·  admin: http://localhost:3000/admin
+```
+Las credenciales están en `.env.local`. En local los datos se guardan en `./data` (incluye perfiles DEMO que puedes borrar desde el admin).
+
+## Subir a Vercel
+1. Sube la carpeta a GitHub (`.env.local` y `data/` NO se suben, ya están en `.gitignore`) e impórtala en Vercel.
+2. **Settings → Environment Variables**: `ADMIN_USER`, `ADMIN_PASSWORD`, `SESSION_SECRET`, `NEXT_PUBLIC_SITE_NAME` (copia los valores de `.env.local`).
+3. **Storage → Create → Blob** y conéctalo al proyecto (imágenes).
+4. **Storage → Marketplace → Upstash Redis** y conéctalo (perfiles y clics).
+5. Redeploy. Entra a `/admin` y crea tus perfiles.
+
+Vercel no permite guardar archivos en disco, por eso en producción se usan Blob + Redis (ambos con plan gratis).
+
+## Sincronización con la carpeta de Telegram
+1. `npm run tg:login` → te pide api_id, api_hash, tu número y el código de Telegram. Guarda la sesión en `.env.local`.
+   (Usa de preferencia una cuenta secundaria. **TG_SESSION da acceso a esa cuenta: no la compartas.**)
+2. Reinicia `npm run dev`, entra a `/admin` y añade cada link `https://t.me/addlist/...` con **➕ Añadir carpeta** (puedes tener varias).
+3. En Vercel añade `TG_API_ID`, `TG_API_HASH`, `TG_SESSION` y `CRON_SECRET`. El cron de `vercel.json` corre cada día (15:00 UTC) y sincroniza la carpeta que lleva más tiempo sin actualizarse.
+
+Reglas: canal nuevo → se publica; canal que sigue → se actualizan miembros (nombre, descripción y foto solo si no los editaste a mano); canal que ya no está en ninguna carpeta → se oculta y reaparece si vuelve. La galería se ordena por seguidores y muestra al inicio la tarjeta “¿Las quieres a todas?” con los links de cada carpeta.

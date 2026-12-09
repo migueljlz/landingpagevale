@@ -1,0 +1,235 @@
+"use client";
+import { useRef, useState } from "react";
+import { COUNTRIES, flag } from "@/lib/countries";
+import FoldersPanel from "./FoldersPanel";
+
+const EMPTY = {
+  name: "", telegram: "", image: "", bio: "", age: "", heightCm: "", country: "", tags: "",
+  members: "", photos: "", cover: "", access: "free", featured: false, hidden: false,
+};
+
+// Reduce la imagen en el navegador (máx. 1200px, WebP) para subir rápido y no pasar el límite de Vercel
+async function compress(file) {
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, 1200 / Math.max(bmp.width, bmp.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bmp.width * scale);
+  canvas.height = Math.round(bmp.height * scale);
+  canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise((r) => canvas.toBlob(r, "image/webp", 0.86));
+  return new File([blob], "foto.webp", { type: "image/webp" });
+}
+
+export default function AdminPanel({ initial, storage, folders = [], tgReady }) {
+
+  const [profiles, setProfiles] = useState(initial);
+  const [form, setForm] = useState(EMPTY);
+  const [editing, setEditing] = useState(null);
+  const [error, setError] = useState("");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(null);
+
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
+
+  async function upload(file, field) {
+    if (!file || !file.type.startsWith("image/")) return;
+    setUploading(field); setError("");
+    try {
+      const fd = new FormData();
+      fd.append("file", await compress(file).catch(() => file));
+      const r = await fetch("/api/admin/upload", { method: "POST", body: fd });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error);
+      setForm((f) => ({ ...f, [field]: j.url }));
+    } catch (e) {
+      setError(e.message || "No se pudo subir la imagen");
+    }
+    setUploading(false);
+  }
+
+  async function save(e) {
+    e.preventDefault();
+    setBusy(true); setError(""); setMsg("");
+    const r = await fetch(editing ? `/api/admin/profiles/${editing}` : "/api/admin/profiles", {
+      method: editing ? "PUT" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(form),
+    });
+    const j = await r.json();
+    setBusy(false);
+    if (!r.ok) return setError(j.error || "Error al guardar");
+    if (editing) setProfiles(profiles.map((p) => (p.id === editing ? { ...j, clicks: p.clicks } : p)));
+    else setProfiles([{ ...j, clicks: 0 }, ...profiles]);
+    setMsg(editing ? "✅ Cambios guardados" : "✅ Perfil publicado");
+    reset();
+  }
+
+  function edit(p) {
+    setEditing(p.id);
+    setForm({ ...EMPTY, ...p, cover: p.cover || "", tags: (p.tags || []).join(", "), age: p.age ?? "", heightCm: p.heightCm ?? "", photos: p.photos ?? "" });
+    setError(""); setMsg("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function reset() { setEditing(null); setForm(EMPTY); }
+
+  async function remove(p) {
+    if (!confirm(`¿Eliminar a ${p.name}? Esta acción no se puede deshacer.`)) return;
+    const r = await fetch(`/api/admin/profiles/${p.id}`, { method: "DELETE" });
+    if (r.ok) { setProfiles(profiles.filter((x) => x.id !== p.id)); if (editing === p.id) reset(); }
+  }
+
+  async function quickToggle(p, key) {
+    const body = { ...p, [key]: !p[key] };
+    const r = await fetch(`/api/admin/profiles/${p.id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (r.ok) { const j = await r.json(); setProfiles(profiles.map((x) => (x.id === p.id ? { ...j, clicks: p.clicks } : x))); }
+  }
+
+  async function logout() {
+    await fetch("/api/admin/logout", { method: "POST" });
+    location.href = "/";
+  }
+
+  const totalClicks = profiles.reduce((s, p) => s + p.clicks, 0);
+  const top = [...profiles].sort((a, b) => b.clicks - a.clicks)[0];
+
+  return (
+    <div className="admin-wrap">
+      <div className="admin-head">
+        <h1>Panel admin ❤️</h1>
+        <div className="actions">
+          <a className="btn-ghost" href="/" target="_blank">Ver sitio ↗</a>
+          <button className="btn-ghost" onClick={logout}>Cerrar sesión</button>
+        </div>
+      </div>
+
+      {storage.problem && <div className="warn">⚠️ {storage.problem}. Sin esto no se guardarán los cambios.</div>}
+
+      <div className="stat-row">
+        <div className="stat"><b>{profiles.length}</b><span>Perfiles</span></div>
+        <div className="stat"><b>{totalClicks}</b><span>Clics a Telegram</span></div>
+        <div className="stat"><b style={{ fontSize: 18, paddingTop: 6 }}>{top && top.clicks ? `${top.name} (${top.clicks})` : "—"}</b><span>Más popular</span></div>
+      </div>
+
+      <FoldersPanel initialFolders={folders} tgReady={tgReady} />
+
+      <div className="admin-grid">
+        <form className="panel" onSubmit={save}>
+          <h2 style={{ fontSize: 19, marginBottom: 14 }}>{editing ? "✏️ Editar perfil" : "➕ Nuevo perfil"}</h2>
+
+          <div className="dropzones">
+            <Dropzone label="Foto de perfil *" hint="De Telegram" value={form.image} busy={uploading === "image"} onFile={(f) => upload(f, "image")} />
+            <Dropzone label="Foto adicional" hint="Opcional · se muestra primero" value={form.cover} busy={uploading === "cover"} onFile={(f) => upload(f, "cover")} onClear={() => setForm((f) => ({ ...f, cover: "" }))} />
+          </div>
+          <p className="hint" style={{ fontSize: 12, color: "var(--muted)", margin: "-4px 0 14px" }}>
+            Si añades una foto adicional, será la portada de la tarjeta y la de Telegram aparece como avatar y al pasar el mouse.
+          </p>
+
+          <div className="field"><label>Nombre *</label><input value={form.name} onChange={set("name")} placeholder="Valentina" required /></div>
+          <div className="field">
+            <label>URL del canal de Telegram *</label>
+            <input value={form.telegram} onChange={set("telegram")} placeholder="https://t.me/tucanal" required />
+          </div>
+          <div className="field">
+            <label>Descripción</label>
+            <textarea rows={3} value={form.bio} onChange={set("bio")} placeholder="Fotos diarias, chat y contenido exclusivo 💋" maxLength={300} />
+          </div>
+          <div className="row3">
+            <div className="field"><label>Edad</label><input type="number" min="18" max="99" value={form.age} onChange={set("age")} placeholder="23" /></div>
+            <div className="field"><label>Estatura (cm)</label><input type="number" min="120" max="220" value={form.heightCm} onChange={set("heightCm")} placeholder="168" /></div>
+            <div className="field"><label>Nº fotos</label><input type="number" min="0" value={form.photos} onChange={set("photos")} placeholder="350" /></div>
+          </div>
+          <div className="row">
+            <div className="field">
+              <label>País</label>
+              <select value={form.country} onChange={set("country")}>
+                <option value="">—</option>
+                {Object.entries(COUNTRIES).map(([c, n]) => <option key={c} value={c}>{flag(c)} {n}</option>)}
+              </select>
+            </div>
+            <div className="field"><label>Miembros del canal</label><input value={form.members} onChange={set("members")} placeholder="12.4K" /></div>
+          </div>
+          <div className="field">
+            <label>Etiquetas</label>
+            <input value={form.tags} onChange={set("tags")} placeholder="latina, fitness, cosplay" />
+            <span className="hint">Separadas por comas. Se usan como filtros en la galería.</span>
+          </div>
+          <div className="field">
+            <label>Acceso</label>
+            <select value={form.access} onChange={set("access")}>
+              <option value="free">Gratis</option>
+              <option value="vip">VIP (de pago)</option>
+            </select>
+          </div>
+          <label className="check"><input type="checkbox" checked={form.featured} onChange={set("featured")} /> ⭐ Destacada (aparece primero)</label>
+          <label className="check"><input type="checkbox" checked={form.hidden} onChange={set("hidden")} /> 🙈 Oculta (no se muestra en la galería)</label>
+
+          {error && <p className="error">{error}</p>}
+          {msg && <p style={{ color: "var(--green)", margin: "6px 0 12px" }}>{msg}</p>}
+          <div style={{ display: "flex", gap: 10 }}>
+            <button className="btn-primary" style={{ flex: 1 }} disabled={busy || uploading}>
+              {busy ? "Guardando…" : editing ? "Guardar cambios" : "Publicar perfil"}
+            </button>
+            {editing && <button type="button" className="btn-ghost" onClick={reset}>Cancelar</button>}
+          </div>
+        </form>
+
+        <div className="panel">
+          <h2 style={{ fontSize: 19, marginBottom: 14 }}>Perfiles ({profiles.length})</h2>
+          {profiles.length === 0 && <p style={{ color: "var(--muted)" }}>Aún no hay perfiles. Crea el primero ←</p>}
+          <div className="list">
+            {profiles.map((p) => (
+              <div key={p.id} className={`item ${editing === p.id ? "editing" : ""}`} style={{ opacity: p.hidden ? 0.5 : 1 }}>
+                <img src={p.image} alt="" />
+                <div className="meta">
+                  <b>
+                    {flag(p.country)} {p.name}
+                    {p.featured && <span className="pill" style={{ background: "var(--gold)", color: "#3a2500" }}>DESTACADA</span>}
+                    {p.access === "vip" && <span className="pill" style={{ background: "#8b5cf6" }}>VIP</span>}
+                    {p.hidden && <span className="pill" style={{ background: "#475569" }}>{p.tg?.noPhoto ? "SIN FOTO EN TELEGRAM" : p.tg?.missing ? "FUERA DE LA CARPETA" : "OCULTA"}</span>}
+                    {p.source === "telegram" && <span className="pill" style={{ background: "#2aabee" }}>TG</span>}
+                  </b>
+                  <small>{p.telegram}</small>
+                  <small>👁 {p.clicks} clics · {new Date(p.createdAt).toLocaleDateString("es")}</small>
+                </div>
+                <div className="btns">
+                  <button onClick={() => quickToggle(p, "featured")} title="Destacar">{p.featured ? "★" : "☆"}</button>
+                  <button onClick={() => quickToggle(p, "hidden")} title="Ocultar/mostrar">{p.hidden ? "🙈" : "👁"}</button>
+                  <button onClick={() => edit(p)}>Editar</button>
+                  <button className="del" onClick={() => remove(p)}>Borrar</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Dropzone({ label, hint, value, busy, onFile, onClear }) {
+  const ref = useRef();
+  const [drag, setDrag] = useState(false);
+  return (
+    <div>
+      <div className="dropzone-label">
+        <span>{label} <small style={{ fontWeight: 400 }}>· {hint}</small></span>
+        {value && onClear && <button type="button" onClick={onClear}>Quitar</button>}
+      </div>
+      <div
+        className={`dropzone ${drag ? "drag" : ""}`}
+        onClick={() => ref.current.click()}
+        onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
+        onDragLeave={() => setDrag(false)}
+        onDrop={(e) => { e.preventDefault(); setDrag(false); onFile(e.dataTransfer.files[0]); }}
+      >
+        {value && <img src={value} alt="" />}
+        <span style={{ position: "relative", padding: 12, fontSize: 13, background: value ? "rgba(0,0,0,.55)" : "none", borderRadius: 10 }}>
+          {busy ? "Subiendo…" : value ? "Cambiar" : "📷 Arrastra o haz clic"}
+        </span>
+        <input ref={ref} type="file" accept="image/*" onChange={(e) => onFile(e.target.files[0])} />
+      </div>
+    </div>
+  );
+}

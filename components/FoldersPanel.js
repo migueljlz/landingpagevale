@@ -1,0 +1,103 @@
+"use client";
+import { useState } from "react";
+
+const post = (url, body, method = "POST") =>
+  fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(async (r) => {
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || "Error");
+    return j;
+  });
+
+function summary(s) {
+  if (!s) return "Aún no se sincroniza";
+  const when = new Date(s.at).toLocaleString("es");
+  if (!s.ok) return `❌ ${when} · ${s.error}`;
+  return `✅ ${when} · ${s.added.length} nuevos · ${s.updated} actualizados · ${s.hidden.length} ocultados` +
+    (s.restored?.length ? ` · ${s.restored.length} reaparecieron` : "") +
+    (s.noPhoto?.length ? ` · ${s.noPhoto.length} sin foto (no se publican)` : "") +
+    (s.photosPending ? ` · ${s.photosPending} fotos pendientes` : "");
+}
+
+export default function FoldersPanel({ initialFolders, tgReady }) {
+  const [folders, setFolders] = useState(initialFolders);
+  const [link, setLink] = useState("");
+  const [busy, setBusy] = useState(null); // slug sincronizando, o "add"
+  const [error, setError] = useState("");
+
+  async function sync(list) {
+    setError("");
+    for (const f of list) {
+      setBusy(f.slug);
+      try {
+        const res = await post("/api/admin/sync", { slug: f.slug });
+        setFolders((fs) => fs.map((x) => (x.slug === f.slug ? { ...x, title: res.folder, total: res.total, lastSync: res } : x)));
+      } catch (e) {
+        setFolders((fs) => fs.map((x) => (x.slug === f.slug ? { ...x, lastSync: { ok: false, error: e.message, at: new Date().toISOString() } } : x)));
+      }
+    }
+    setBusy(null);
+    location.reload();
+  }
+
+  async function add(e) {
+    e.preventDefault();
+    setBusy("add"); setError("");
+    try {
+      const { folders: next } = await post("/api/admin/folders", { link });
+      setFolders(next);
+      setLink("");
+      setBusy(null);
+      if (tgReady) sync(next.slice(-1)); // sincroniza la nueva de inmediato
+    } catch (e) {
+      setError(e.message);
+      setBusy(null);
+    }
+  }
+
+  async function remove(f) {
+    if (!confirm(`¿Quitar la carpeta "${f.title || f.slug}"? Sus canales que no estén en otra carpeta se ocultarán (no se borran).`)) return;
+    const { folders: next } = await post("/api/admin/folders", { slug: f.slug }, "DELETE");
+    setFolders(next);
+    location.reload();
+  }
+
+  return (
+    <div className="panel" style={{ marginBottom: 22 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 6 }}>
+        <h2 style={{ fontSize: 19 }}>📲 Carpetas de Telegram ({folders.length})</h2>
+        {folders.length > 1 && (
+          <button className="btn-ghost" onClick={() => sync(folders)} disabled={!!busy || !tgReady}>🔄 Sincronizar todas</button>
+        )}
+      </div>
+      <p style={{ color: "var(--muted)", fontSize: 14, marginBottom: 14 }}>
+        Cada día se actualiza sola la carpeta más antigua. Los canales nuevos se publican; los que ya no estén en ninguna carpeta se ocultan.
+        Los links aparecen en la tarjeta “Únete a todas” de la galería.
+      </p>
+      {!tgReady && <div className="warn">⚠️ Falta iniciar sesión en Telegram: ejecuta <code>npm run tg:login</code> y reinicia el servidor.</div>}
+
+      <div className="list" style={{ marginBottom: 14 }}>
+        {folders.map((f) => (
+          <div key={f.slug} className="item" style={{ alignItems: "flex-start" }}>
+            <div className="meta">
+              <b>📁 {f.title || "Sin sincronizar"} {f.total ? <span style={{ color: "var(--muted)", fontWeight: 400, fontSize: 14 }}>· {f.total} canales</span> : null}</b>
+              <small>{f.link}</small>
+              <small style={{ whiteSpace: "normal", color: f.lastSync && !f.lastSync.ok ? "#ff8a8a" : undefined }}>
+                {busy === f.slug ? "⏳ Sincronizando… (1-2 min)" : summary(f.lastSync)}
+              </small>
+            </div>
+            <div className="btns">
+              <button onClick={() => sync([f])} disabled={!!busy || !tgReady}>Sincronizar</button>
+              <button className="del" onClick={() => remove(f)} disabled={!!busy}>Quitar</button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <form onSubmit={add} style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        <input className="tg-link" value={link} onChange={(e) => setLink(e.target.value)} placeholder="Añadir carpeta: https://t.me/addlist/XXXX" />
+        <button className="btn-primary" disabled={!!busy || !link}>{busy === "add" ? "Añadiendo…" : "➕ Añadir carpeta"}</button>
+      </form>
+      {error && <p className="error" style={{ marginTop: 10 }}>{error}</p>}
+    </div>
+  );
+}
