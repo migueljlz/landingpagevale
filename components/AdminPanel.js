@@ -104,7 +104,16 @@ export default function AdminPanel({ initial, storage, folders = [], tgReady }) 
         </div>
       </div>
 
-      {storage.problem && <div className="warn">⚠️ {storage.problem}. Sin esto no se guardarán los cambios.</div>}
+      {storage.problem && (
+        <div className="warn">
+          ⚠️ {storage.problem}. Sin esto no se guardarán los cambios.
+          <div style={{ marginTop: 8, fontSize: 13, color: "#e8d9a8" }}>
+            Entorno: <b>{storage.env || "?"}</b> · Variables de almacenamiento que ve el sitio:{" "}
+            <b>{storage.seen?.length ? storage.seen.join(", ") : "ninguna"}</b>
+            {storage.hints?.map((h) => <div key={h}>→ {h}</div>)}
+          </div>
+        </div>
+      )}
 
       <div className="stat-row">
         <div className="stat"><b>{profiles.length}</b><span>Perfiles</span></div>
