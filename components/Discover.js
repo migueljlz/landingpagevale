@@ -1,0 +1,236 @@
+"use client";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { COUNTRIES, flag } from "@/lib/countries";
+import { compact } from "@/lib/format";
+import { IconTelegram, IconPatreon, IconFanvue, IconX, IconUsers } from "./Icons";
+import AgeGate from "./AgeGate";
+
+const PLAT = {
+  telegram: { label: "Telegram", Icon: IconTelegram, cta: "Ver perfil" },
+  patreon: { label: "Patreon", Icon: IconPatreon, cta: "Ver su Patreon" },
+  fanvue: { label: "Fanvue", Icon: IconFanvue, cta: "Ver su Fanvue" },
+};
+const SWIPE = 110; // px para que cuente como deslizar
+const STOP = new Set("para como esta este estas todo todos todas sobre desde donde quien porque cuando aqui mucho muchas muchos solo with your this that from have more just about here what will contenido exclusivo exclusive content".split(" "));
+
+const shuffle = (arr) => {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+const words = (t) => new Set(String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").match(/[a-z]{5,}/g)?.filter((w) => !STOP.has(w)) || []);
+
+// Qué tan parecidas son dos chicas: país, etiquetas, palabras de la descripción, plataforma y tamaño de audiencia
+function similarity(a, b) {
+  let s = 0;
+  if (a.country && a.country === b.country) s += 3;
+  s += 2 * a.tags.filter((t) => b.tags.includes(t)).length;
+  let common = 0;
+  for (const w of a.words) if (b.words.has(w)) common++;
+  s += Math.min(common, 3);
+  if (a.platform === b.platform) s += 1;
+  if (a.members && b.members) s += Math.max(0, 1 - Math.abs(Math.log10(a.members) - Math.log10(b.members)) / 2);
+  return s;
+}
+
+const open = (p) => {
+  if (p.platform === "telegram") window.location.href = `/chica/${p.id}`;
+  else window.open(`/go/${p.id}`, "_blank", "noopener");
+};
+
+export default function Discover({ items, siteName }) {
+  const all = useMemo(() => items.map((p) => ({ ...p, words: words(`${p.bio} ${p.name}`) })), [items]);
+  const counts = useMemo(() => Object.fromEntries(Object.keys(PLAT).map((k) => [k, all.filter((p) => p.platform === k).length])), [all]);
+  const [plat, setPlat] = useState("all");
+  const [queue, setQueue] = useState(null); // por ver (la primera es la de arriba)
+  const [history, setHistory] = useState([]); // [{ item, dir, queueBefore }]
+  const [liked, setLiked] = useState([]);
+  const [toast, setToast] = useState("");
+  const [drag, setDrag] = useState({ x: 0, y: 0, active: false });
+  const [leaving, setLeaving] = useState(null); // "left" | "right"
+  const start = useRef(null);
+  const moved = useRef(0);
+
+  // Baraja al abrir y al cambiar de plataforma (en el navegador, para que sea distinto cada vez)
+  useEffect(() => {
+    setQueue(shuffle(plat === "all" ? all : all.filter((p) => p.platform === plat)));
+    setHistory([]);
+  }, [all, plat]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(""), 2200);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  const current = queue?.[0];
+
+  function decide(dir) {
+    if (!current || leaving) return;
+    setLeaving(dir);
+    const before = queue;
+    setTimeout(() => {
+      const [item, ...rest] = before;
+      let next = rest;
+      if (dir === "right") {
+        setLiked((l) => (l.some((x) => x.id === item.id) ? l : [item, ...l]));
+        // Las más parecidas pasan al frente (las 6 mejores, en orden aleatorio)
+        const scored = rest.map((p) => ({ p, s: similarity(item, p) + Math.random() * 0.5 })).sort((a, b) => b.s - a.s);
+        const top = scored.slice(0, 6).filter((x) => x.s >= 1).map((x) => x.p);
+        if (top.length) {
+          setToast(`❤️ Te mostramos chicas parecidas a ${item.name}`);
+          const ids = new Set(top.map((p) => p.id));
+          next = [...shuffle(top), ...rest.filter((p) => !ids.has(p.id))];
+        }
+      }
+      setHistory((h) => [...h.slice(-30), { item, dir, queueBefore: before }]);
+      setQueue(next);
+      setLeaving(null);
+      setDrag({ x: 0, y: 0, active: false });
+    }, 260);
+  }
+
+  function undo() {
+    const last = history[history.length - 1];
+    if (!last || leaving) return;
+    setHistory((h) => h.slice(0, -1));
+    setQueue(last.queueBefore);
+    if (last.dir === "right") setLiked((l) => l.filter((x) => x.id !== last.item.id));
+  }
+
+  // Teclado: ← descartar, → me gusta, Enter abrir, Retroceso deshacer
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === "ArrowLeft") decide("left");
+      else if (e.key === "ArrowRight") decide("right");
+      else if (e.key === "Enter" && current) open(current);
+      else if (e.key === "Backspace") undo();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const onDown = (e) => {
+    if (leaving || e.target.closest("button, a")) return;
+    start.current = { x: e.clientX, y: e.clientY };
+    moved.current = 0;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setDrag({ x: 0, y: 0, active: true });
+  };
+  const onMove = (e) => {
+    if (!start.current) return;
+    const x = e.clientX - start.current.x, y = e.clientY - start.current.y;
+    moved.current = Math.max(moved.current, Math.hypot(x, y));
+    setDrag({ x, y, active: true });
+  };
+  const onUp = () => {
+    if (!start.current) return;
+    start.current = null;
+    if (moved.current < 8) { setDrag({ x: 0, y: 0, active: false }); if (current) open(current); return; }
+    if (drag.x > SWIPE) decide("right");
+    else if (drag.x < -SWIPE) decide("left");
+    else setDrag({ x: 0, y: 0, active: false });
+  };
+
+  const x = leaving ? (leaving === "right" ? 1 : -1) * (typeof window !== "undefined" ? window.innerWidth : 800) : drag.x;
+  const y = leaving ? drag.y : drag.y * 0.3;
+  const topStyle = {
+    transform: `translate(${x}px, ${y}px) rotate(${x / 18}deg)`,
+    transition: drag.active && !leaving ? "none" : "transform .26s ease-out",
+  };
+  const like = Math.max(0, Math.min(1, x / SWIPE)), nope = Math.max(0, Math.min(1, -x / SWIPE));
+  const total = plat === "all" ? all.length : counts[plat];
+  const seen = total - (queue?.length ?? 0);
+
+  return (
+    <div className="disc">
+      <header className="disc-top">
+        <a href="/" className="pp-back">← Galería</a>
+        <b className="disc-logo">{siteName}</b>
+        <span className="disc-count">{queue ? `${current ? seen + 1 : total} / ${total}` : ""}</span>
+      </header>
+
+      <div className="disc-filters">
+        {[["all", "Todas", all.length], ...Object.entries(PLAT).map(([k, v]) => [k, v.label, counts[k]])]
+          .filter(([, , n]) => n > 0)
+          .map(([k, l, n]) => (
+            <button key={k} className={`chip ${plat === k ? "on" : ""}`} onClick={() => setPlat(k)}>{l} <small>{n}</small></button>
+          ))}
+      </div>
+
+      <div className="disc-stage">
+        {queue === null ? null : current ? (
+          <>
+            {queue.slice(1, 3).reverse().map((p, i, arr) => (
+              <Card key={p.id} p={p} style={{ transform: `scale(${1 - (arr.length - i) * 0.04}) translateY(${(arr.length - i) * 14}px)` }} back />
+            ))}
+            <Card key={current.id} p={current} style={topStyle} like={like} nope={nope}
+              onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} />
+          </>
+        ) : (
+          <div className="disc-end">
+            <div style={{ fontSize: 46 }}>💞</div>
+            <h2>¡Ya las viste todas!</h2>
+            {liked.length > 0 && (
+              <>
+                <p>Te gustaron {liked.length}:</p>
+                <div className="disc-liked">
+                  {liked.map((p) => (
+                    <button key={p.id} onClick={() => open(p)} title={p.name}><img src={p.image} alt={p.name} /><span>{p.name}</span></button>
+                  ))}
+                </div>
+              </>
+            )}
+            <button className="btn-primary" onClick={() => { setQueue(shuffle(plat === "all" ? all : all.filter((p) => p.platform === plat))); setHistory([]); }}>🔄 Volver a empezar</button>
+          </div>
+        )}
+        {toast && <div className="disc-toast">{toast}</div>}
+      </div>
+
+      {current && (
+        <div className="disc-actions">
+          <button className="da small" onClick={undo} disabled={!history.length} aria-label="Deshacer" title="Deshacer (Retroceso)">↺</button>
+          <button className="da nope" onClick={() => decide("left")} aria-label="Descartar" title="Descartar (←)"><IconX width={30} height={30} /></button>
+          <button className="da like" onClick={() => decide("right")} aria-label="Me gusta, ver parecidas" title="Más como ella (→)">❤</button>
+          <button className="da small" onClick={() => open(current)} aria-label="Abrir perfil" title="Abrir (Enter)">↗</button>
+        </div>
+      )}
+      <p className="disc-hint">← descartar · → ver chicas parecidas · toca la foto para abrirla</p>
+      {liked.length > 0 && current && <p className="disc-hint">❤️ {liked.length} te {liked.length === 1 ? "gustó" : "gustaron"}</p>}
+      <AgeGate siteName={siteName} />
+    </div>
+  );
+}
+
+function Card({ p, style, like = 0, nope = 0, back, ...handlers }) {
+  const { label, Icon, cta } = PLAT[p.platform];
+  return (
+    <div className={`disc-card ${back ? "back" : ""}`} style={style} {...handlers}>
+      <img src={p.image} alt={p.name} draggable={false} />
+      {!back && (
+        <>
+          <span className="disc-stamp like" style={{ opacity: like }}>MÁS ASÍ</span>
+          <span className="disc-stamp nope" style={{ opacity: nope }}>PASO</span>
+          <div className="disc-info">
+            <div className="disc-badges">
+              <span className={`disc-plat ${p.platform}`}><Icon width={13} height={13} /> {label}</span>
+              {p.country && <span className="disc-flag" title={COUNTRIES[p.country]}>{flag(p.country)}</span>}
+              {p.members > 0 && <span className="disc-flag"><IconUsers width={13} height={13} /> {compact(p.members)}</span>}
+            </div>
+            <h2>{p.name}</h2>
+            {p.bio && <p>{p.bio}</p>}
+            {p.tags.length > 0 && <div className="tags">{p.tags.slice(0, 4).map((t) => <span key={t}>#{t}</span>)}</div>}
+            <a className={`tg-btn ${p.platform === "patreon" ? "pt-btn" : p.platform === "fanvue" ? "fv-btn" : ""}`}
+              href={p.platform === "telegram" ? `/chica/${p.id}` : `/go/${p.id}`}
+              {...(p.platform === "telegram" ? {} : { target: "_blank", rel: "noopener noreferrer" })}>
+              <Icon width={18} height={18} /> {cta}
+            </a>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

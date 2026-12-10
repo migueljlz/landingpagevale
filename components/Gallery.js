@@ -115,12 +115,6 @@ export default function Gallery({ profiles, folders = [], siteName, platform = "
     return () => io.disconnect();
   }, [list.length, limit]);
 
-  const surprise = () => {
-    if (!profiles.length) return;
-    const p = profiles[Math.floor(Math.random() * profiles.length)];
-    if (isCreators) window.open(`/go/${p.id}`, "_blank", "noopener");
-    else window.location.href = `/chica/${p.id}`;
-  };
 
   const [brand, heart] = siteName.includes("❤️") ? [siteName.replace("❤️", "").trim(), true] : [siteName, false];
   const current = VIEWS.find((v) => v.id === view);
@@ -154,13 +148,16 @@ export default function Gallery({ profiles, folders = [], siteName, platform = "
             </nav>
           </>
         )}
-        <button className="surprise" onClick={surprise}><IconDice /> Sorpréndeme</button>
+        <a className="surprise" href="/descubre"><IconDice /> Sorpréndeme</a>
         <p className="side-foot">Instala Telegram para una experiencia mejor</p>
       </aside>
 
       <main className="main">
         <header className="topbar">
-          <div className="mobile-logo">{brand}{heart && " ❤️"}</div>
+          <div className="mobile-logo">
+            <span>{brand}{heart && " ❤️"}</span>
+            <a className="m-surprise" href="/descubre"><IconDice width={16} height={16} /> Sorpréndeme</a>
+          </div>
           <label className="search">
             <IconSearch />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre, estilo, país…" />
