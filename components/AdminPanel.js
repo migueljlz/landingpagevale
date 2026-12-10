@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import { COUNTRIES, flag } from "@/lib/countries";
 import FoldersPanel from "./FoldersPanel";
+import AdminsPanel from "./AdminsPanel";
 
 const EMPTY = {
   name: "", telegram: "", image: "", bio: "", age: "", heightCm: "", country: "", tags: "",
@@ -20,7 +21,7 @@ async function compress(file) {
   return new File([blob], "foto.webp", { type: "image/webp" });
 }
 
-export default function AdminPanel({ initial, storage, folders = [], tgReady }) {
+export default function AdminPanel({ initial, storage, folders = [], tgReady, admins = [], me }) {
 
   const [profiles, setProfiles] = useState(initial);
   const [form, setForm] = useState(EMPTY);
@@ -97,7 +98,7 @@ export default function AdminPanel({ initial, storage, folders = [], tgReady }) 
   return (
     <div className="admin-wrap">
       <div className="admin-head">
-        <h1>Panel admin ❤️</h1>
+        <div><h1>Panel admin ❤️</h1><small style={{ color: "var(--muted)" }}>{me.isSuper ? "👑" : "👤"} {me.username}{me.isSuper ? " · súper admin" : ""}</small></div>
         <div className="actions">
           <a className="btn-ghost" href="/" target="_blank">Ver sitio ↗</a>
           <button className="btn-ghost" onClick={logout}>Cerrar sesión</button>
@@ -122,6 +123,7 @@ export default function AdminPanel({ initial, storage, folders = [], tgReady }) 
       </div>
 
       <FoldersPanel initialFolders={folders} tgReady={tgReady} />
+      <AdminsPanel initialAdmins={admins} me={me.username} />
 
       <div className="admin-grid">
         <form className="panel" onSubmit={save}>
