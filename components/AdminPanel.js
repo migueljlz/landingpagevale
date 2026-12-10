@@ -3,7 +3,9 @@ import { useRef, useState } from "react";
 import { COUNTRIES, flag } from "@/lib/countries";
 import FoldersPanel from "./FoldersPanel";
 import AdminsPanel from "./AdminsPanel";
-import { isInactive, daysSince, INACTIVE_DAYS } from "@/lib/visibility";
+import { isInactive, daysSince, INACTIVE_DAYS, hiddenReason } from "@/lib/visibility";
+import { duplicateGroups } from "@/lib/duplicates";
+import { freq } from "@/lib/format";
 
 const EMPTY = {
   name: "", telegram: "", image: "", bio: "", age: "", heightCm: "", country: "", tags: "",
@@ -95,6 +97,9 @@ export default function AdminPanel({ initial, storage, folders = [], tgReady, ad
 
   const [listQ, setListQ] = useState("");
   const inactive = profiles.filter((p) => isInactive(p)).sort((a, b) => (b.membersCount || 0) - (a.membersCount || 0));
+  const dupGroups = duplicateGroups(profiles.filter((p) => !hiddenReason(p)));
+  const dupIds = new Set(dupGroups.flatMap((g) => g.others.map((o) => o.id)));
+  const notDup = profiles.filter((p) => p.notDuplicate);
   const shownList = listQ ? profiles.filter((p) => p.name.toLowerCase().includes(listQ.toLowerCase())) : profiles;
   const totalClicks = profiles.reduce((s, p) => s + p.clicks, 0);
   const top = [...profiles].sort((a, b) => b.clicks - a.clicks)[0];
@@ -128,6 +133,53 @@ export default function AdminPanel({ initial, storage, folders = [], tgReady, ad
 
       <FoldersPanel initialFolders={folders} tgReady={tgReady} />
       <AdminsPanel initialAdmins={admins} me={me.username} />
+
+      {(dupGroups.length > 0 || notDup.length > 0) && (
+        <div className="panel" style={{ marginBottom: 22 }}>
+          <h2 style={{ fontSize: 19, marginBottom: 6 }}>👯 Posibles duplicados ({dupGroups.length})</h2>
+          <p style={{ color: "var(--muted)", fontSize: 14, marginBottom: 14 }}>
+            Canales con el mismo nombre y apellido o la misma foto de perfil. En la galería solo se muestra el <b>más activo</b>;
+            los demás se ocultan solos. Si no son la misma chica, pulsa “No es la misma” para mostrarla también.
+          </p>
+          <div className="list inactive-list">
+            {dupGroups.map((g) => (
+              <div key={g.keep.id} className="dup-group">
+                {[g.keep, ...g.others].map((p, i) => (
+                  <div key={p.id} className="item" style={{ opacity: i === 0 ? 1 : 0.7 }}>
+                    <img src={p.image} alt="" />
+                    <div className="meta">
+                      <b>
+                        {p.name}
+                        {i === 0
+                          ? <span className="pill" style={{ background: "var(--green)", color: "#06301a" }}>SE MUESTRA</span>
+                          : <span className="pill" style={{ background: "#64748b" }}>OCULTA</span>}
+                        {i === 0 && <span className="pill" style={{ background: "#334155" }}>{g.why === "name" ? "MISMO NOMBRE" : "MISMA FOTO"}</span>}
+                      </b>
+                      <small>{p.postsPerDay > 0 ? `Publica ${freq(p.postsPerDay)}` : "Casi no publica"} · {p.members || 0} suscriptores</small>
+                      <small>{p.telegram}</small>
+                    </div>
+                    {i > 0 && (
+                      <div className="btns">
+                        <button onClick={() => quickToggle(p, "notDuplicate")}>👁 No es la misma</button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ))}
+            {notDup.length > 0 && (
+              <p style={{ color: "var(--muted)", fontSize: 13, margin: "6px 2px" }}>
+                Marcadas como distintas:{" "}
+                {notDup.map((p) => (
+                  <button key={p.id} className="linklike" onClick={() => quickToggle(p, "notDuplicate")} title="Volver a revisar como duplicado">
+                    {p.name} ↺
+                  </button>
+                ))}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
 
       {inactive.length > 0 && (
         <div className="panel" style={{ marginBottom: 22 }}>
@@ -224,7 +276,7 @@ export default function AdminPanel({ initial, storage, folders = [], tgReady, ad
           {profiles.length === 0 && <p style={{ color: "var(--muted)" }}>Aún no hay perfiles. Crea el primero ←</p>}
           <div className="list">
             {shownList.map((p) => (
-              <div key={p.id} className={`item ${editing === p.id ? "editing" : ""}`} style={{ opacity: p.hidden || (isInactive(p) && !p.showInactive) ? 0.5 : 1 }}>
+              <div key={p.id} className={`item ${editing === p.id ? "editing" : ""}`} style={{ opacity: p.hidden || (isInactive(p) && !p.showInactive) || dupIds.has(p.id) ? 0.5 : 1 }}>
                 <img src={p.image} alt="" />
                 <div className="meta">
                   <b>
@@ -234,6 +286,7 @@ export default function AdminPanel({ initial, storage, folders = [], tgReady, ad
                     {p.hidden && <span className="pill" style={{ background: "#475569" }}>{p.tg?.noPhoto ? "SIN FOTO EN TELEGRAM" : p.tg?.missing ? "FUERA DE LA CARPETA" : "OCULTA"}</span>}
                     {p.source === "telegram" && <span className="pill" style={{ background: "#2aabee" }}>TG</span>}
                     {isInactive(p) && <span className="pill" style={{ background: "#64748b" }}>INACTIVA{p.showInactive ? " (VISIBLE)" : ""}</span>}
+                    {dupIds.has(p.id) && <span className="pill" style={{ background: "#7c3aed" }}>DUPLICADA</span>}
                   </b>
                   <small>{p.telegram}</small>
                   <small>

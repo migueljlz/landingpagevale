@@ -324,3 +324,70 @@ a { color: inherit; text-decoration: none; }
   .item { flex-wrap: wrap; }
   .item .btns { width: 100%; justify-content: flex-end; flex-wrap: wrap; }
 }
+
+/* ---------- tarjeta: toda abre la ficha, el botón azul va a Telegram ---------- */
+.card-link { position: absolute; inset: 0; z-index: 1; }
+.card .info, .card .card-top { pointer-events: none; } /* los clics pasan a la ficha… */
+.card .tg-btn { pointer-events: auto; }                /* …excepto el botón de Telegram */
+
+/* ---------- ficha de cada chica ---------- */
+.profile-page { max-width: 1100px; margin: 0 auto; padding: 18px 20px 110px; }
+.pp-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+.pp-back { color: var(--muted); font-weight: 600; padding: 8px 14px; border: 1px solid var(--line-2); border-radius: 20px; background: var(--panel); }
+.pp-back:hover { color: var(--text); }
+.pp-logo { font-weight: 800; font-size: 20px; }
+.pp-hero { display: grid; grid-template-columns: minmax(0, 420px) 1fr; gap: 32px; align-items: start; }
+.pp-photo { position: relative; aspect-ratio: 3 / 4; border-radius: 28px; overflow: hidden; border: 1px solid var(--line-2); background: var(--panel-solid); box-shadow: 0 20px 60px rgba(0,0,0,.4); }
+.pp-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pp-badges { position: absolute; top: 14px; left: 14px; }
+.pp-info h1 { font-size: 38px; line-height: 1.1; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.pp-avatar { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255,255,255,.7); }
+.pp-country { color: var(--muted); font-size: 16px; margin-bottom: 14px; }
+.pp-bio { color: #c9d1e6; line-height: 1.55; white-space: pre-line; margin-bottom: 20px; font-size: 15.5px; }
+.pp-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-bottom: 18px; }
+.pp-stats > div { background: var(--panel); border: 1px solid var(--line-2); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 2px; }
+.pp-stats svg { width: 18px; height: 18px; color: var(--accent-2); margin-bottom: 4px; }
+.pp-stats b { font-size: 19px; }
+.pp-stats span { font-size: 12.5px; color: var(--muted); }
+.pp-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); margin: 4px 0 8px; box-shadow: 0 0 10px var(--green); }
+.pp-tags { margin-bottom: 20px; }
+.pp-cta { height: 58px; font-size: 17px; border-radius: 18px; }
+.pp-note { text-align: center; color: var(--muted); font-size: 13px; margin-top: 10px; }
+.pp-section { margin-top: 44px; }
+.pp-section h2 { font-size: 22px; margin-bottom: 14px; }
+.pp-media { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.pp-m { position: relative; aspect-ratio: 1; border-radius: 18px; overflow: hidden; background: var(--panel-solid); border: 1px solid var(--line); }
+.pp-m img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s; }
+.pp-m:hover img { transform: scale(1.05); }
+.pp-m.sensitive img { filter: blur(22px) brightness(.75); transform: scale(1.15); }
+.pp-play, .pp-lock { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: #fff; font-size: 30px; text-shadow: 0 2px 12px rgba(0,0,0,.6); }
+.pp-lock small { display: block; font-size: 13px; font-weight: 700; margin-top: 4px; }
+.pp-more-link { display: inline-block; margin-top: 14px; color: var(--accent-2); font-weight: 600; }
+.pp-more { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.pp-mini { position: relative; aspect-ratio: 3 / 4; border-radius: 20px; overflow: hidden; border: 1px solid var(--line-2); background: var(--panel-solid); }
+.pp-mini img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s; }
+.pp-mini:hover img { transform: scale(1.05); }
+.pp-mini span { position: absolute; left: 0; right: 0; bottom: 0; padding: 30px 12px 12px; font-weight: 700; font-size: 14px; background: linear-gradient(transparent, rgba(4,7,15,.9)); }
+.pp-sticky { display: none; }
+
+@media (max-width: 760px) {
+  .profile-page { padding: 10px 12px 100px; }
+  .pp-top { margin-bottom: 12px; }
+  .pp-hero { grid-template-columns: 1fr; gap: 18px; }
+  .pp-photo { aspect-ratio: 4 / 5; border-radius: 22px; }
+  .pp-info h1 { font-size: 28px; }
+  .pp-avatar { width: 40px; height: 40px; }
+  .pp-stats { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pp-stats > div { padding: 11px 12px; }
+  .pp-stats b { font-size: 17px; }
+  .pp-section { margin-top: 30px; }
+  .pp-media { gap: 6px; }
+  .pp-m { border-radius: 12px; }
+  .pp-more { grid-template-columns: 1fr 1fr; gap: 8px; }
+  /* botón fijo abajo, siempre a mano */
+  .pp-sticky { display: flex; position: fixed; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 50; height: 54px; border-radius: 18px; font-size: 16px; }
+}
+
+/* ---------- admin: duplicados ---------- */
+.dup-group { border: 1px solid var(--line-2); border-radius: 16px; padding: 6px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 4px; }
+.linklike { background: none; border: 0; color: var(--accent-2); cursor: pointer; font: inherit; margin-right: 10px; text-decoration: underline; }

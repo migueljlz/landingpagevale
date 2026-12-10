@@ -16,6 +16,14 @@ Las credenciales están en `.env.local`. En local los datos se guardan en `./dat
 
 Vercel no permite guardar archivos en disco, por eso en producción se usan Blob + Redis (ambos con plan gratis).
 
+## Estadísticas de visitas
+En Vercel abre tu proyecto → **Analytics** → **Enable** (Web Analytics, gratis). El sitio ya envía las visitas.
+
+## Ficha, vista previa y duplicados
+- `/chica/<id>`: ficha de cada chica con sus últimas fotos (leídas de la vista previa pública `t.me/s/usuario`, caché 30 min). Las marcadas como sensibles por Telegram salen borrosas y llevan a Telegram.
+- Al compartir el sitio o una ficha se genera una imagen automática (`opengraph-image`).
+- Canales con el mismo nombre y apellido o la misma foto de perfil se tratan como la misma chica: solo se muestra el más activo. En `/admin` → **Posibles duplicados** puedes marcar “No es la misma”.
+
 ## Sincronización con la carpeta de Telegram
 1. `npm run tg:login` → te pide api_id, api_hash, tu número y el código de Telegram. Guarda la sesión en `.env.local`.
    (Usa de preferencia una cuenta secundaria. **TG_SESSION da acceso a esa cuenta: no la compartas.**)

@@ -5,6 +5,8 @@ import {
   IconGallery, IconTrend, IconStar, IconSpark, IconSearch, IconEye, IconUsers,
   IconCake, IconRuler, IconImages, IconDice, IconCrown, IconTelegram, IconX,
 } from "./Icons";
+import AgeGate from "./AgeGate";
+import { compact, freq, activeToday, fmtHeight } from "@/lib/format";
 
 const WEEK = 7 * 24 * 3600 * 1000;
 const isNew = (p) => Date.now() - new Date(p.createdAt).getTime() < WEEK;
@@ -24,16 +26,6 @@ const SORTS = [
 ];
 const PAGE = 24;
 
-const compact = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1).replace(/\.0$/, "")}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1).replace(/\.0$/, "")}K` : String(n || 0));
-// 7.4 → "7.4/día" · 0.3 → "2/sem" · 0.05 → "2/mes"
-const freq = (d) => (d >= 1 ? `${Math.round(d * 10) / 10}/día` : d * 7 >= 1 ? `${Math.round(d * 7)}/sem` : `${Math.max(1, Math.round(d * 30))}/mes`);
-const activeToday = (p) => p.lastPostAt && Date.now() - new Date(p.lastPostAt).getTime() < 86400_000;
-
-function fmtHeight(cm) {
-  const inches = Math.round(cm / 2.54);
-  return `${cm} cm · ${Math.floor(inches / 12)}'${inches % 12}"`;
-}
-
 export default function Gallery({ profiles, folders = [], siteName }) {
   const [view, setView] = useState("all");
   const [q, setQ] = useState("");
@@ -43,13 +35,6 @@ export default function Gallery({ profiles, folders = [], siteName }) {
   const [sort, setSort] = useState("members");
   const [limit, setLimit] = useState(PAGE);
   const sentinel = useRef(null);
-  const [gate, setGate] = useState(false);
-
-  useEffect(() => {
-    try {
-      if (localStorage.getItem("mf_18") !== "1") setGate(true);
-    } catch {}
-  }, []);
 
   const topTags = useMemo(() => {
     const count = {};
@@ -93,7 +78,7 @@ export default function Gallery({ profiles, folders = [], siteName }) {
   const surprise = () => {
     if (!profiles.length) return;
     const p = profiles[Math.floor(Math.random() * profiles.length)];
-    window.open(`/go/${p.id}`, "_blank", "noopener");
+    window.location.href = `/chica/${p.id}`;
   };
 
   const [brand, heart] = siteName.includes("❤️") ? [siteName.replace("❤️", "").trim(), true] : [siteName, false];
@@ -189,27 +174,16 @@ export default function Gallery({ profiles, folders = [], siteName }) {
         ))}
       </nav>
 
-      {gate && (
-        <div className="gate">
-          <div className="gate-box">
-            <div className="gate-heart">❤️</div>
-            <h2>Bienvenido a {siteName}</h2>
-            <p>Este sitio contiene contenido para adultos. Todas las chicas son <b>personajes generados por inteligencia artificial</b>.</p>
-            <p>¿Eres mayor de 18 años?</p>
-            <div className="gate-actions">
-              <button className="btn-primary" onClick={() => { localStorage.setItem("mf_18", "1"); setGate(false); }}>Sí, soy mayor de 18</button>
-              <a className="btn-ghost" href="https://www.google.com">Salir</a>
-            </div>
-          </div>
-        </div>
-      )}
+      <AgeGate siteName={siteName} />
     </div>
   );
 }
 
 function Card({ p, rank }) {
   return (
-    <a className={`card ${p.featured ? "featured" : ""} ${p.cover ? "has-cover" : ""}`} href={`/go/${p.id}`} target="_blank" rel="noopener noreferrer">
+    <div className={`card ${p.featured ? "featured" : ""} ${p.cover ? "has-cover" : ""}`}>
+      {/* Toda la tarjeta abre la ficha; el botón azul va directo a Telegram */}
+      <a className="card-link" href={`/chica/${p.id}`} aria-label={`Ver perfil de ${p.name}`} />
       {/* Foto adicional (si existe) como principal; al pasar el mouse se ve la foto de Telegram */}
       <img src={p.cover || p.image} alt={p.name} loading="lazy" />
       {p.cover && <img className="alt-img" src={p.image} alt="" loading="lazy" />}
@@ -235,9 +209,9 @@ function Card({ p, rank }) {
           {p.avgViews > 0 && <span title="Vistas promedio por post"><IconEye width={15} height={15} /> {compact(p.avgViews)}</span>}
         </div>
         {p.tags?.length > 0 && <div className="tags">{p.tags.slice(0, 4).map((t) => <span key={t}>#{t}</span>)}</div>}
-        <span className="tg-btn"><IconTelegram width={18} height={18} /> <span className="long">Ver canal de Telegram</span><span className="short">Ver canal</span></span>
+        <a className="tg-btn" href={`/go/${p.id}`} target="_blank" rel="noopener noreferrer"><IconTelegram width={18} height={18} /> <span className="long">Ver canal de Telegram</span><span className="short">Ver canal</span></a>
       </div>
-    </a>
+    </div>
   );
 }
 
