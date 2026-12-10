@@ -8,7 +8,7 @@ import { duplicateGroups } from "@/lib/duplicates";
 import { recentMedia } from "@/lib/tgPreview";
 import { COUNTRIES, flag } from "@/lib/countries";
 import { compact, freq, activeToday, fmtHeight, lastPostText } from "@/lib/format";
-import { IconTelegram, IconUsers, IconTrend, IconEye, IconCake, IconRuler, IconStar, IconCrown } from "@/components/Icons";
+import { IconTelegram, IconUsers, IconTrend, IconEye, IconCake, IconRuler, IconStar } from "@/components/Icons";
 import AgeGate from "@/components/AgeGate";
 
 // Cada ficha se genera la primera vez que alguien la abre y se guarda 5 min (el admin la refresca al guardar)
@@ -67,7 +67,6 @@ export default async function ProfilePage({ params }) {
           <img src={p.cover || p.image} alt={p.name} />
           <div className="badges pp-badges">
             {activeToday(p) && <span className="badge today">● Activa hoy</span>}
-            {p.access === "vip" && <span className="badge vip"><IconCrown width={13} height={13} /> VIP</span>}
           </div>
         </div>
 
@@ -93,7 +92,7 @@ export default async function ProfilePage({ params }) {
           <a className="tg-btn pp-cta" href={go} target="_blank" rel="noopener noreferrer">
             <IconTelegram width={22} height={22} /> Unirme a su canal de Telegram
           </a>
-          <p className="pp-note">{p.access === "vip" ? "Canal VIP" : "Gratis"} · se abre en la app de Telegram</p>
+          <p className="pp-note">Se abre en la app de Telegram</p>
         </div>
       </section>
 

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { COUNTRIES, flag } from "@/lib/countries";
 import {
   IconGallery, IconTrend, IconStar, IconSpark, IconSearch, IconEye, IconUsers,
-  IconCake, IconRuler, IconImages, IconDice, IconCrown, IconTelegram, IconPatreon, IconX,
+  IconCake, IconRuler, IconImages, IconDice, IconTelegram, IconPatreon, IconX,
 } from "./Icons";
 import AgeGate from "./AgeGate";
 import { compact, freq, activeToday, fmtHeight } from "@/lib/format";
@@ -232,7 +232,6 @@ function Card({ p, rank }) {
           {rank > 0 && rank <= 3 && <span className="badge hot">🔥 #{rank}</span>}
           {isNew(p) && <span className="badge new">NUEVA</span>}
           {activeToday(p) && <span className="badge today">● Activa hoy</span>}
-          {p.access === "vip" && <span className="badge vip"><IconCrown width={13} height={13} /> VIP</span>}
         </div>
       </div>
 
