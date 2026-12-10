@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { COUNTRIES, flag } from "@/lib/countries";
 import {
   IconGallery, IconTrend, IconStar, IconSpark, IconSearch, IconEye, IconUsers,
-  IconCake, IconRuler, IconImages, IconDice, IconTelegram, IconPatreon, IconX,
+  IconCake, IconRuler, IconImages, IconDice, IconTelegram, IconPatreon, IconFanvue, IconX,
 } from "./Icons";
 import AgeGate from "./AgeGate";
 import { compact, freq, activeToday, fmtHeight } from "@/lib/format";
@@ -24,8 +24,15 @@ const SORTS = [
   { id: "views", label: "Más vistas", short: "Vistas", key: (p) => p.avgViews || 0 },
   { id: "trending", label: "Tendencia aquí", short: "Tendencia", key: (p) => p.clicks || 0 },
 ];
-// En Patreon no hay seguidores ni actividad: se ordena por destacadas (orden del admin) o por clics
-const SORTS_PATREON = [
+// Secciones del menú: Telegram (portada) y las plataformas de creadoras
+const SECTIONS = {
+  telegram: { label: "Telegram", path: "/", Icon: IconTelegram },
+  patreon: { label: "Patreon", path: "/patreon", Icon: IconPatreon, btn: "pt-btn" },
+  fanvue: { label: "Fanvue", path: "/fanvue", Icon: IconFanvue, btn: "fv-btn" },
+};
+
+// En Patreon/Fanvue no hay seguidores ni actividad: se ordena por destacadas (orden del admin) o por clics
+const SORTS_CREATORS = [
   { id: "members", label: "Recomendadas", short: "Recomendadas", key: () => 0 },
   { id: "trending", label: "Tendencia aquí", short: "Tendencia", key: (p) => p.clicks || 0 },
 ];
@@ -34,9 +41,11 @@ const PAGE = 24;
 // Los filtros se guardan en la dirección (?vista=new&tag=latina…): se pueden compartir y "atrás" los conserva
 const PARAMS = { view: ["vista", "all"], q: ["q", ""], tag: ["tag", ""], country: ["pais", ""], sort: ["orden", "members"] };
 
-export default function Gallery({ profiles, folders = [], siteName, platform = "telegram", hasPatreon = false }) {
-  const isPatreon = platform === "patreon";
-  const sorts = isPatreon ? SORTS_PATREON : SORTS;
+export default function Gallery({ profiles, folders = [], siteName, platform = "telegram", sections = [] }) {
+  const isCreators = platform !== "telegram";
+  const sorts = isCreators ? SORTS_CREATORS : SORTS;
+  const menu = ["telegram", ...sections.filter((s) => SECTIONS[s])];
+  if (!menu.includes(platform)) menu.push(platform);
   const [view, setView] = useState("all");
   const [q, setQ] = useState("");
   const [tag, setTag] = useState("");
@@ -109,13 +118,14 @@ export default function Gallery({ profiles, folders = [], siteName, platform = "
   const surprise = () => {
     if (!profiles.length) return;
     const p = profiles[Math.floor(Math.random() * profiles.length)];
-    if (isPatreon) window.open(`/go/${p.id}`, "_blank", "noopener");
+    if (isCreators) window.open(`/go/${p.id}`, "_blank", "noopener");
     else window.location.href = `/chica/${p.id}`;
   };
 
   const [brand, heart] = siteName.includes("❤️") ? [siteName.replace("❤️", "").trim(), true] : [siteName, false];
   const current = VIEWS.find((v) => v.id === view);
-  const title = isPatreon ? (view === "all" ? "Patreon" : `${current.label} en Patreon`) : current.label;
+  const platLabel = SECTIONS[platform]?.label;
+  const title = isCreators ? (view === "all" ? platLabel : `${current.label} en ${platLabel}`) : current.label;
   const showJoin = folders.length > 0 && view === "all" && !q && !tag && !country;
 
   return (
@@ -133,12 +143,14 @@ export default function Gallery({ profiles, folders = [], siteName, platform = "
             </button>
           ))}
         </nav>
-        {(hasPatreon || isPatreon) && (
+        {menu.length > 1 && (
           <>
             <p className="menu-label">— Secciones</p>
             <nav>
-              <a href="/" className={`nav-item small ${!isPatreon ? "active" : ""}`}><IconTelegram /> Telegram</a>
-              <a href="/patreon" className={`nav-item small ${isPatreon ? "active" : ""}`}><IconPatreon /> Patreon</a>
+              {menu.map((k) => {
+                const { label, path, Icon } = SECTIONS[k];
+                return <a key={k} href={path} className={`nav-item small ${platform === k ? "active" : ""}`}><Icon /> {label}</a>;
+              })}
             </nav>
           </>
         )}
@@ -193,8 +205,8 @@ export default function Gallery({ profiles, folders = [], siteName, platform = "
           <div className="grid">
             {showJoin && <JoinCard folders={folders} total={profiles.length} />}
             {list.slice(0, limit).map((p, i) => (
-              isPatreon
-                ? <PatreonCard key={p.id} p={p} rank={sort !== "members" ? i + 1 : 0} />
+              isCreators
+                ? <CreatorCard key={p.id} p={p} platform={platform} rank={sort !== "members" ? i + 1 : 0} />
                 : <Card key={p.id} p={p} rank={sort !== "members" ? i + 1 : 0} />
             ))}
           </div>
@@ -208,9 +220,10 @@ export default function Gallery({ profiles, folders = [], siteName, platform = "
             <Icon /><span>{label}</span>
           </button>
         ))}
-        {(hasPatreon || isPatreon) && (isPatreon
-          ? <a href="/"><IconTelegram /><span>Telegram</span></a>
-          : <a href="/patreon"><IconPatreon /><span>Patreon</span></a>)}
+        {menu.filter((k) => k !== platform).map((k) => {
+          const { label, path, Icon } = SECTIONS[k];
+          return <a key={k} href={path}><Icon /><span>{label}</span></a>;
+        })}
       </nav>
 
       <AgeGate siteName={siteName} />
@@ -253,11 +266,12 @@ function Card({ p, rank }) {
   );
 }
 
-function PatreonCard({ p, rank }) {
+function CreatorCard({ p, rank, platform }) {
   const go = `/go/${p.id}`;
+  const { label, Icon, btn } = SECTIONS[platform];
   return (
-    <div className={`card patreon ${p.featured ? "featured" : ""}`}>
-      <a className="card-link" href={go} target="_blank" rel="noopener noreferrer" aria-label={`Ver el Patreon de ${p.name}`} />
+    <div className={`card ${platform} ${p.featured ? "featured" : ""}`}>
+      <a className="card-link" href={go} target="_blank" rel="noopener noreferrer" aria-label={`Ver el ${label} de ${p.name}`} />
       <img src={p.image} alt={p.name} loading="lazy" />
       <div className="card-top">
         <div className="badges">
@@ -270,7 +284,7 @@ function PatreonCard({ p, rank }) {
         <h3>{p.name} {p.featured && <IconStar className="star" width={16} height={16} />}</h3>
         {(p.tagline || p.bio) && <p className="bio">{p.tagline || p.bio}</p>}
         {p.tags?.length > 0 && <div className="tags">{p.tags.slice(0, 4).map((t) => <span key={t}>#{t}</span>)}</div>}
-        <a className="tg-btn pt-btn" href={go} target="_blank" rel="noopener noreferrer"><IconPatreon width={18} height={18} /> <span className="long">Ver su Patreon</span><span className="short">Patreon</span></a>
+        <a className={`tg-btn ${btn}`} href={go} target="_blank" rel="noopener noreferrer"><Icon width={18} height={18} /> <span className="long">Ver su {label}</span><span className="short">{label}</span></a>
       </div>
     </div>
   );

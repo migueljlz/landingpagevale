@@ -3,7 +3,7 @@
   "framework": "nextjs",
   "crons": [
     { "path": "/api/cron/sync", "schedule": "0 15 * * *" },
-    { "path": "/api/cron/patreon", "schedule": "30 16 * * *" }
+    { "path": "/api/cron/creators", "schedule": "30 16 * * *" }
   ],
   "headers": [
     {

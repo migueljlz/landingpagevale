@@ -1,9 +1,9 @@
-import { getProfile, getPatreons, addClick } from "@/lib/store";
+import { getProfile, findCreator, addClick } from "@/lib/store";
 
 const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|discord|curl|wget|python|headless/i;
 const COOKIE = "mf_clk";
 
-// Cuenta el clic y redirige al canal de Telegram (o a un post concreto con ?post=123) o al Patreon
+// Cuenta el clic y redirige al canal de Telegram (o a un post concreto con ?post=123) o a su página de Patreon / Fanvue
 export async function GET(req, { params }) {
   const { id } = await params;
   let target = null;
@@ -13,8 +13,8 @@ export async function GET(req, { params }) {
     const base = p.telegram.replace(/\/$/, "");
     target = /^\d{1,9}$/.test(post || "") ? `${base}/${post}` : p.telegram;
   } else if (!p) {
-    const pt = (await getPatreons()).find((x) => x.id === id);
-    if (pt && !pt.hidden) target = pt.url;
+    const c = await findCreator(id);
+    if (c && !c.hidden) target = c.url;
   }
   if (!target) return Response.redirect(new URL("/", req.url), 302);
 

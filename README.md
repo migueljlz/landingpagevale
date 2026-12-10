@@ -32,10 +32,13 @@ En Vercel abre tu proyecto → **Analytics** → **Enable** (Web Analytics, grat
 
 Reglas: canal nuevo → se publica; canal que sigue → se actualizan miembros (nombre, descripción y foto solo si no los editaste a mano); canal que ya no está en ninguna carpeta → se oculta y reaparece si vuelve. La galería se ordena por seguidores y muestra al inicio la tarjeta “¿Las quieres a todas?” con los links de cada carpeta.
 
-## Patreon
-En `/admin` → **🧡 Patreon** pega uno o varios links (uno por línea). Se leen solos el nombre, la frase, la descripción y la foto de la página pública de cada creadora, y aparecen en `/patreon`.
+## Patreon y Fanvue
+En `/admin` → **🧡 Patreon** o **💚 Fanvue** pega uno o varios links (uno por línea; el texto que no sea link se ignora). Se leen solos el nombre, la descripción y la foto de la página pública de cada creadora, y aparecen en `/patreon` y `/fanvue`.
+- En Fanvue el link se guarda limpio: se quita todo lo que va después de `?` (p. ej. `?free_trial=…`).
 - Cada día (cron de `vercel.json`, 16:30 UTC) se vuelven a revisar; lo que edites a mano (nombre, frase, descripción, foto) se respeta.
 - Si una página ya no existe se marca **LINK ROTO** arriba del panel, deja de mostrarse y puedes ocultarla o eliminarla.
+- Si la creadora no tiene foto de perfil sale **SIN FOTO** y no se muestra hasta que le subas una con Editar.
+- Para añadir otra plataforma: un lector nuevo en `PLATFORMS` de `lib/creators.js` y su nombre en `CREATOR_PLATFORMS` de `lib/store.js`.
 
 ## Caché y buscadores
 - La portada, `/patreon` y las fichas se guardan ya generadas 5 minutos; al guardar algo en el admin o sincronizar se refrescan al momento.

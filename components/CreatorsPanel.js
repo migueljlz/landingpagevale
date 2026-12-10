@@ -18,7 +18,15 @@ const STATE = {
 };
 const fmt = (d) => (d ? new Date(d).toLocaleString("es") : "nunca");
 
-export default function PatreonPanel({ initial }) {
+const INFO = {
+  patreon: { label: "Patreon", emoji: "🧡", example: "https://www.patreon.com/nombre" },
+  fanvue: { label: "Fanvue", emoji: "💚", example: "https://www.fanvue.com/nombre (lo que va después de ? se quita solo)" },
+};
+
+// Panel de una plataforma de creadoras (Patreon, Fanvue): añadir links, revisar, editar, ocultar y borrar
+export default function CreatorsPanel({ platform, initial }) {
+  const { label, emoji, example } = INFO[platform];
+  const api = `/api/admin/creators/${platform}`;
   const [list, setList] = useState(initial);
   const [links, setLinks] = useState("");
   const [busy, setBusy] = useState(null); // id que se está leyendo, o "add"
@@ -38,7 +46,7 @@ export default function PatreonPanel({ initial }) {
       setBusy(p.id);
       setProgress(`Leyendo ${i} de ${items.length}: ${p.name || p.vanity}…`);
       try {
-        const r = await call(`/api/admin/patreons/${p.id}`, "POST");
+        const r = await call(`${api}/${p.id}`, "POST");
         put(r);
         if (r.status?.state === "broken") broken++;
       } catch (e) {
@@ -54,7 +62,7 @@ export default function PatreonPanel({ initial }) {
     e.preventDefault();
     setBusy("add"); setError(""); setMsg("");
     try {
-      const { added, skipped } = await call("/api/admin/patreons", "POST", { links });
+      const { added, skipped } = await call(api, "POST", { links });
       setList((l) => [...l, ...added.map((a) => ({ ...a, clicks: 0 }))]);
       setLinks("");
       if (skipped.length) setError(`No se añadieron: ${skipped.join(", ")}`);
@@ -68,12 +76,12 @@ export default function PatreonPanel({ initial }) {
 
   async function save(p) {
     setError("");
-    try { put(await call(`/api/admin/patreons/${p.id}`, "PUT", p)); return true; } catch (e) { setError(e.message); return false; }
+    try { put(await call(`${api}/${p.id}`, "PUT", p)); return true; } catch (e) { setError(e.message); return false; }
   }
 
   async function remove(p) {
-    if (!confirm(`¿Eliminar el Patreon de ${p.name || p.vanity}?`)) return;
-    await call(`/api/admin/patreons/${p.id}`, "DELETE");
+    if (!confirm(`¿Eliminar el ${label} de ${p.name || p.vanity}?`)) return;
+    await call(`${api}/${p.id}`, "DELETE");
     setList((l) => l.filter((x) => x.id !== p.id));
   }
 
@@ -82,14 +90,14 @@ export default function PatreonPanel({ initial }) {
   return (
     <div className="panel" style={{ marginBottom: 22 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 6 }}>
-        <h2 style={{ fontSize: 19 }}>🧡 Patreon ({list.length})</h2>
+        <h2 style={{ fontSize: 19 }}>{emoji} {label} ({list.length})</h2>
         {list.length > 0 && (
           <button className="btn-ghost" onClick={() => check(list)} disabled={!!busy}>🔄 Revisar todos</button>
         )}
       </div>
       <p style={{ color: "var(--muted)", fontSize: 14, marginBottom: 14 }}>
-        Pega links de Patreon y se cargan solos la foto, el nombre y la descripción. Cada día se revisan de nuevo; lo que edites a mano se respeta.
-        Se muestran en <a href="/patreon" target="_blank" style={{ textDecoration: "underline" }}>/patreon</a>.
+        Pega links de {label} y se cargan solos la foto, el nombre y la descripción. Cada día se revisan de nuevo; lo que edites a mano se respeta.
+        Se muestran en <a href={`/${platform}`} target="_blank" style={{ textDecoration: "underline" }}>/{platform}</a>.
       </p>
 
       {broken.length > 0 && (
@@ -120,7 +128,7 @@ export default function PatreonPanel({ initial }) {
           const st = (p.status?.state || "pending") in STATE ? STATE[p.status?.state || "pending"] : STATE.pending;
           return (
             <div key={p.id}>
-              <div className={`item ${editing === p.id ? "editing" : ""}`} style={{ opacity: p.hidden || p.status?.state === "broken" ? 0.5 : 1 }}>
+              <div className={`item ${editing === p.id ? "editing" : ""}`} style={{ opacity: p.hidden || p.status?.state === "broken" || !p.image ? 0.5 : 1 }}>
                 {p.image ? <img src={p.image} alt="" /> : <div style={{ width: 52, height: 52, borderRadius: 12, background: "#1e293b", flexShrink: 0 }} />}
                 <div className="meta">
                   <b>
@@ -128,6 +136,7 @@ export default function PatreonPanel({ initial }) {
                     {p.featured && <span className="pill" style={{ background: "var(--gold)", color: "#3a2500" }}>DESTACADA</span>}
                     {p.hidden && <span className="pill" style={{ background: "#475569" }}>OCULTA</span>}
                     {st && <span className="pill" style={{ background: st.bg }} title={p.status?.error}>{st.text}</span>}
+                    {p.status?.state === "ok" && !p.image && <span className="pill" style={{ background: "#b7791f" }} title="Sin foto no se muestra en el sitio: súbele una con Editar">SIN FOTO</span>}
                   </b>
                   <small><a href={p.url} target="_blank" rel="noopener noreferrer">{p.url}</a></small>
                   <small>
@@ -144,7 +153,7 @@ export default function PatreonPanel({ initial }) {
                   <button className="del" onClick={() => remove(p)}>Borrar</button>
                 </div>
               </div>
-              {editing === p.id && <EditForm p={p} onCancel={() => setEditing(null)} onSave={async (v) => (await save(v)) && setEditing(null)} />}
+              {editing === p.id && <EditForm p={p} label={label} onCancel={() => setEditing(null)} onSave={async (v) => (await save(v)) && setEditing(null)} />}
             </div>
           );
         })}
@@ -152,7 +161,7 @@ export default function PatreonPanel({ initial }) {
 
       <form onSubmit={add} style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "flex-start" }}>
         <textarea className="tg-link" rows={3} style={{ flex: 1, minWidth: 240, resize: "vertical" }} value={links}
-          onChange={(e) => setLinks(e.target.value)} placeholder={"Pega uno o varios links (uno por línea):\nhttps://www.patreon.com/nombre"} />
+          onChange={(e) => setLinks(e.target.value)} placeholder={`Pega uno o varios links (uno por línea):\n${example}`} />
         <button className="btn-primary" disabled={!!busy || !links.trim()}>{busy === "add" ? "Añadiendo…" : "➕ Añadir"}</button>
       </form>
       {error && <p className="error" style={{ marginTop: 10 }}>{error}</p>}
@@ -161,7 +170,7 @@ export default function PatreonPanel({ initial }) {
   );
 }
 
-function EditForm({ p, onSave, onCancel }) {
+function EditForm({ p, label, onSave, onCancel }) {
   const [f, setF] = useState({ ...p, tags: (p.tags || []).join(", ") });
   const [uploading, setUploading] = useState(false);
   const [err, setErr] = useState("");
@@ -184,7 +193,7 @@ function EditForm({ p, onSave, onCancel }) {
           <input type="file" accept="image/*" hidden onChange={(e) => photo(e.target.files[0])} />
         </label>
         {p.pt?.image && f.image !== p.pt.image && (
-          <button type="button" className="btn-ghost" onClick={() => setF({ ...f, image: p.pt.image })}>↩︎ Usar la de Patreon</button>
+          <button type="button" className="btn-ghost" onClick={() => setF({ ...f, image: p.pt.image })}>↩︎ Usar la de {label}</button>
         )}
       </div>
       <div className="field"><label>Nombre *</label><input value={f.name} onChange={set("name")} maxLength={60} required /></div>

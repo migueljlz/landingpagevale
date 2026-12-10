@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { COUNTRIES, flag } from "@/lib/countries";
 import FoldersPanel from "./FoldersPanel";
 import AdminsPanel from "./AdminsPanel";
-import PatreonPanel from "./PatreonPanel";
+import CreatorsPanel from "./CreatorsPanel";
 import { compress } from "./compress";
 import { isInactive, daysSince, INACTIVE_DAYS, hiddenReason } from "@/lib/visibility";
 import { duplicateGroups } from "@/lib/duplicates";
@@ -14,7 +14,7 @@ const EMPTY = {
   members: "", photos: "", cover: "", access: "free", featured: false, hidden: false,
 };
 
-export default function AdminPanel({ initial, storage, folders = [], tgReady, admins = [], me, patreons = [] }) {
+export default function AdminPanel({ initial, storage, folders = [], tgReady, admins = [], me, creators = {} }) {
 
   const [profiles, setProfiles] = useState(initial);
   const [form, setForm] = useState(EMPTY);
@@ -122,7 +122,8 @@ export default function AdminPanel({ initial, storage, folders = [], tgReady, ad
       </div>
 
       <FoldersPanel initialFolders={folders} tgReady={tgReady} />
-      <PatreonPanel initial={patreons} />
+      <CreatorsPanel platform="patreon" initial={creators.patreon || []} />
+      <CreatorsPanel platform="fanvue" initial={creators.fanvue || []} />
       <AdminsPanel initialAdmins={admins} me={me.username} />
 
       {(dupGroups.length > 0 || notDup.length > 0) && (

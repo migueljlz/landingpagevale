@@ -32,3 +32,11 @@ export function IconPatreon(props) {
     </svg>
   );
 }
+export function IconFanvue(props) {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M8 20V8a4 4 0 0 1 4-4h5" />
+      <path d="M8 12h7" />
+    </svg>
+  );
+}
