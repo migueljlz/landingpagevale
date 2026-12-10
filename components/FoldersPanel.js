@@ -15,6 +15,7 @@ function summary(s) {
   return `✅ ${when} · ${s.added.length} nuevos · ${s.updated} actualizados · ${s.hidden.length} ocultados` +
     (s.restored?.length ? ` · ${s.restored.length} reaparecieron` : "") +
     (s.noPhoto?.length ? ` · ${s.noPhoto.length} sin foto (no se publican)` : "") +
+    (s.inactive ? ` · ${s.inactive} inactivos +30 días (ocultos)` : "") +
     (s.photosPending ? ` · ${s.photosPending} fotos pendientes` : "");
 }
 

@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { COUNTRIES, flag } from "@/lib/countries";
 import FoldersPanel from "./FoldersPanel";
 import AdminsPanel from "./AdminsPanel";
+import { isInactive, daysSince, INACTIVE_DAYS } from "@/lib/visibility";
 
 const EMPTY = {
   name: "", telegram: "", image: "", bio: "", age: "", heightCm: "", country: "", tags: "",
@@ -92,6 +93,9 @@ export default function AdminPanel({ initial, storage, folders = [], tgReady, ad
     location.href = "/";
   }
 
+  const [listQ, setListQ] = useState("");
+  const inactive = profiles.filter((p) => isInactive(p)).sort((a, b) => (b.membersCount || 0) - (a.membersCount || 0));
+  const shownList = listQ ? profiles.filter((p) => p.name.toLowerCase().includes(listQ.toLowerCase())) : profiles;
   const totalClicks = profiles.reduce((s, p) => s + p.clicks, 0);
   const top = [...profiles].sort((a, b) => b.clicks - a.clicks)[0];
 
@@ -124,6 +128,34 @@ export default function AdminPanel({ initial, storage, folders = [], tgReady, ad
 
       <FoldersPanel initialFolders={folders} tgReady={tgReady} />
       <AdminsPanel initialAdmins={admins} me={me.username} />
+
+      {inactive.length > 0 && (
+        <div className="panel" style={{ marginBottom: 22 }}>
+          <h2 style={{ fontSize: 19, marginBottom: 6 }}>💤 Canales inactivos ({inactive.length})</h2>
+          <p style={{ color: "var(--muted)", fontSize: 14, marginBottom: 14 }}>
+            Llevan más de {INACTIVE_DAYS} días sin publicar y están ocultos de la galería. Si uno vuelve a publicar, reaparece solo.
+            Puedes mostrarlo de todos modos.
+          </p>
+          <div className="list inactive-list">
+            {inactive.map((p) => (
+              <div key={p.id} className="item" style={{ opacity: p.showInactive ? 1 : 0.75 }}>
+                <img src={p.image} alt="" />
+                <div className="meta">
+                  <b>
+                    {p.name}
+                    {p.showInactive && <span className="pill" style={{ background: "var(--green)", color: "#06301a" }}>VISIBLE</span>}
+                  </b>
+                  <small>{p.lastPostAt ? `Último post hace ${daysSince(p.lastPostAt)} días` : "Sin ningún post"} · {p.members || 0} suscriptores</small>
+                  <small>{p.telegram}</small>
+                </div>
+                <div className="btns">
+                  <button onClick={() => quickToggle(p, "showInactive")}>{p.showInactive ? "🙈 Ocultar" : "👁 Mostrar"}</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="admin-grid">
         <form className="panel" onSubmit={save}>
@@ -187,11 +219,12 @@ export default function AdminPanel({ initial, storage, folders = [], tgReady, ad
         </form>
 
         <div className="panel">
-          <h2 style={{ fontSize: 19, marginBottom: 14 }}>Perfiles ({profiles.length})</h2>
+          <h2 style={{ fontSize: 19, marginBottom: 10 }}>Perfiles ({profiles.length})</h2>
+          <input className="tg-link" style={{ width: "100%", marginBottom: 12 }} value={listQ} onChange={(e) => setListQ(e.target.value)} placeholder="🔍 Buscar perfil…" />
           {profiles.length === 0 && <p style={{ color: "var(--muted)" }}>Aún no hay perfiles. Crea el primero ←</p>}
           <div className="list">
-            {profiles.map((p) => (
-              <div key={p.id} className={`item ${editing === p.id ? "editing" : ""}`} style={{ opacity: p.hidden ? 0.5 : 1 }}>
+            {shownList.map((p) => (
+              <div key={p.id} className={`item ${editing === p.id ? "editing" : ""}`} style={{ opacity: p.hidden || (isInactive(p) && !p.showInactive) ? 0.5 : 1 }}>
                 <img src={p.image} alt="" />
                 <div className="meta">
                   <b>
@@ -200,9 +233,13 @@ export default function AdminPanel({ initial, storage, folders = [], tgReady, ad
                     {p.access === "vip" && <span className="pill" style={{ background: "#8b5cf6" }}>VIP</span>}
                     {p.hidden && <span className="pill" style={{ background: "#475569" }}>{p.tg?.noPhoto ? "SIN FOTO EN TELEGRAM" : p.tg?.missing ? "FUERA DE LA CARPETA" : "OCULTA"}</span>}
                     {p.source === "telegram" && <span className="pill" style={{ background: "#2aabee" }}>TG</span>}
+                    {isInactive(p) && <span className="pill" style={{ background: "#64748b" }}>INACTIVA{p.showInactive ? " (VISIBLE)" : ""}</span>}
                   </b>
                   <small>{p.telegram}</small>
-                  <small>👁 {p.clicks} clics · {new Date(p.createdAt).toLocaleDateString("es")}</small>
+                  <small>
+                    👁 {p.clicks} clics
+                    {p.activityCheckedAt && ` · 📝 ${p.postsPerDay} posts/día · 📈 ${p.avgViews} vistas/post · último post ${p.lastPostAt ? `hace ${daysSince(p.lastPostAt)} d` : "nunca"}`}
+                  </small>
                 </div>
                 <div className="btns">
                   <button onClick={() => quickToggle(p, "featured")} title="Destacar">{p.featured ? "★" : "☆"}</button>

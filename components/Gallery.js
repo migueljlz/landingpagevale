@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { COUNTRIES, flag } from "@/lib/countries";
 import {
   IconGallery, IconTrend, IconStar, IconSpark, IconSearch, IconEye, IconUsers,
@@ -11,10 +11,23 @@ const isNew = (p) => Date.now() - new Date(p.createdAt).getTime() < WEEK;
 
 const VIEWS = [
   { id: "all", label: "Galería", Icon: IconGallery },
-  { id: "trending", label: "Tendencia", Icon: IconTrend },
   { id: "featured", label: "Destacadas", Icon: IconStar },
   { id: "new", label: "Nuevas", Icon: IconSpark },
 ];
+
+// Órdenes disponibles para cualquier visitante
+const SORTS = [
+  { id: "members", label: "Más seguidores", short: "Seguidores", key: (p) => p.membersCount || 0 },
+  { id: "active", label: "Más activas", short: "Activas", key: (p) => p.postsPerDay || 0 },
+  { id: "views", label: "Más vistas", short: "Vistas", key: (p) => p.avgViews || 0 },
+  { id: "trending", label: "Tendencia aquí", short: "Tendencia", key: (p) => p.clicks || 0 },
+];
+const PAGE = 24;
+
+const compact = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1).replace(/\.0$/, "")}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1).replace(/\.0$/, "")}K` : String(n || 0));
+// 7.4 → "7.4/día" · 0.3 → "2/sem" · 0.05 → "2/mes"
+const freq = (d) => (d >= 1 ? `${Math.round(d * 10) / 10}/día` : d * 7 >= 1 ? `${Math.round(d * 7)}/sem` : `${Math.max(1, Math.round(d * 30))}/mes`);
+const activeToday = (p) => p.lastPostAt && Date.now() - new Date(p.lastPostAt).getTime() < 86400_000;
 
 function fmtHeight(cm) {
   const inches = Math.round(cm / 2.54);
@@ -27,6 +40,9 @@ export default function Gallery({ profiles, folders = [], siteName }) {
   const [tag, setTag] = useState("");
   const [country, setCountry] = useState("");
   const [access, setAccess] = useState("");
+  const [sort, setSort] = useState("members");
+  const [limit, setLimit] = useState(PAGE);
+  const sentinel = useRef(null);
   const [gate, setGate] = useState(false);
 
   useEffect(() => {
@@ -57,10 +73,22 @@ export default function Gallery({ profiles, folders = [], siteName }) {
       }
       return true;
     });
-    if (view === "trending") l = [...l].sort((a, b) => b.clicks - a.clicks);
-    else l = [...l].sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || b.membersCount - a.membersCount);
+    const s = SORTS.find((x) => x.id === sort);
+    // Con el orden por defecto las destacadas van primero; con los demás manda el criterio elegido
+    l = [...l].sort((a, b) =>
+      (sort === "members" ? (b.featured ? 1 : 0) - (a.featured ? 1 : 0) : 0) || s.key(b) - s.key(a));
     return l;
-  }, [profiles, view, q, tag, country, access]);
+  }, [profiles, view, q, tag, country, access, sort]);
+
+  // Carga gradual: muestra 24 y añade más al llegar al final (rápido en celular)
+  useEffect(() => setLimit(PAGE), [view, q, tag, country, access, sort]);
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el) return;
+    const io = new IntersectionObserver((e) => e[0].isIntersecting && setLimit((n) => n + PAGE), { rootMargin: "800px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [list.length, limit]);
 
   const surprise = () => {
     if (!profiles.length) return;
@@ -115,6 +143,15 @@ export default function Gallery({ profiles, folders = [], siteName }) {
           )}
         </header>
 
+        <div className="sorts" role="tablist" aria-label="Ordenar">
+          <span className="sorts-label">Ordenar:</span>
+          {SORTS.map((x) => (
+            <button key={x.id} className={`sort ${sort === x.id ? "on" : ""}`} onClick={() => setSort(x.id)}>
+              <span className="long">{x.label}</span><span className="short">{x.short}</span>
+            </button>
+          ))}
+        </div>
+
         {topTags.length > 0 && (
           <div className="chips">
             <button className={`chip ${!tag ? "on" : ""}`} onClick={() => setTag("")}>Todo</button>
@@ -136,11 +173,12 @@ export default function Gallery({ profiles, folders = [], siteName }) {
         ) : (
           <div className="grid">
             {showJoin && <JoinCard folders={folders} total={profiles.length} />}
-            {list.map((p, i) => (
-              <Card key={p.id} p={p} rank={view === "trending" ? i + 1 : 0} />
+            {list.slice(0, limit).map((p, i) => (
+              <Card key={p.id} p={p} rank={sort !== "members" ? i + 1 : 0} />
             ))}
           </div>
         )}
+        {limit < list.length && <div ref={sentinel} className="sentinel">Cargando más…</div>}
       </main>
 
       <nav className="bottom-nav">
@@ -180,6 +218,7 @@ function Card({ p, rank }) {
           {p.country && <span className="flag" title={COUNTRIES[p.country]}>{flag(p.country)}</span>}
           {rank > 0 && rank <= 3 && <span className="badge hot">🔥 #{rank}</span>}
           {isNew(p) && <span className="badge new">NUEVA</span>}
+          {activeToday(p) && <span className="badge today">● Activa hoy</span>}
           {p.access === "vip" && <span className="badge vip"><IconCrown width={13} height={13} /> VIP</span>}
         </div>
       </div>
@@ -192,10 +231,11 @@ function Card({ p, rank }) {
           {p.heightCm && <span><IconRuler width={15} height={15} /> {fmtHeight(p.heightCm)}</span>}
           {p.members && <span><IconUsers width={15} height={15} /> {p.members}</span>}
           {p.photos > 0 && <span><IconImages width={15} height={15} /> {p.photos}</span>}
-          <span><IconEye width={15} height={15} /> {p.clicks}</span>
+          {p.postsPerDay > 0 && <span title="Frecuencia de posts"><IconTrend width={15} height={15} /> {freq(p.postsPerDay)}</span>}
+          {p.avgViews > 0 && <span title="Vistas promedio por post"><IconEye width={15} height={15} /> {compact(p.avgViews)}</span>}
         </div>
         {p.tags?.length > 0 && <div className="tags">{p.tags.slice(0, 4).map((t) => <span key={t}>#{t}</span>)}</div>}
-        <span className="tg-btn"><IconTelegram width={18} height={18} /> Ver canal de Telegram</span>
+        <span className="tg-btn"><IconTelegram width={18} height={18} /> <span className="long">Ver canal de Telegram</span><span className="short">Ver canal</span></span>
       </div>
     </a>
   );
