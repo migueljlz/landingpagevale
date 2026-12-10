@@ -1,8 +1,7 @@
 import { cache } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { getProfiles } from "@/lib/store";
-import { getPublicProfiles, SITE_NAME } from "@/lib/publicData";
+import { getPublicProfiles, getAllProfilesCached, SITE_NAME } from "@/lib/publicData";
 import { hiddenReason } from "@/lib/visibility";
 import { duplicateGroups } from "@/lib/duplicates";
 import { recentMedia } from "@/lib/tgPreview";
@@ -40,7 +39,7 @@ export default async function ProfilePage({ params }) {
   const { p, all } = await load(id);
   if (!p) {
     // Si es un canal duplicado, lleva al canal de la misma chica que sí se muestra
-    const profiles = await getProfiles();
+    const profiles = await getAllProfilesCached();
     const group = duplicateGroups(profiles.filter((x) => !hiddenReason(x))).find((g) => g.others.some((o) => o.id === id));
     if (group) redirect(`/chica/${group.keep.id}`);
     notFound();
