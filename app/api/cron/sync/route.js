@@ -1,4 +1,5 @@
 import { syncFolder, telegramConfigured, stalestFolder } from "@/lib/telegramSync";
+import { refreshPublicPages } from "@/lib/refresh";
 
 export const maxDuration = 300;
 
@@ -11,7 +12,9 @@ export async function GET(req) {
   const folder = await stalestFolder();
   if (!folder || !telegramConfigured()) return Response.json({ skipped: "Sin carpetas o sin credenciales de Telegram" });
   try {
-    return Response.json(await syncFolder(folder.slug));
+    const res = await syncFolder(folder.slug);
+    refreshPublicPages();
+    return Response.json(res);
   } catch (e) {
     return Response.json({ error: e.message }, { status: 500 });
   }

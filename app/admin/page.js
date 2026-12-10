@@ -1,5 +1,5 @@
 import { currentAdmin } from "@/lib/auth";
-import { getProfiles, getClicks, storageStatus, getAdmins } from "@/lib/store";
+import { getProfiles, getClicks, storageStatus, getAdmins, getPatreons } from "@/lib/store";
 import { telegramConfigured, getFolders } from "@/lib/telegramSync";
 import LoginForm from "@/components/LoginForm";
 import AdminPanel from "@/components/AdminPanel";
@@ -10,7 +10,7 @@ export const metadata = { title: "Admin", robots: { index: false, follow: false 
 export default async function AdminPage() {
   const me = await currentAdmin();
   if (!me) return <LoginForm />;
-  const [profiles, clicks, folders, extra] = await Promise.all([getProfiles(), getClicks(), getFolders(), getAdmins()]);
+  const [profiles, clicks, folders, extra, patreons] = await Promise.all([getProfiles(), getClicks(), getFolders(), getAdmins(), getPatreons()]);
   const admins = [
     { username: process.env.ADMIN_USER, isSuper: true },
     ...extra.map(({ username, createdAt, createdBy, lastLogin }) => ({ username, createdAt, createdBy, lastLogin, isSuper: false })),
@@ -23,6 +23,7 @@ export default async function AdminPage() {
       admins={admins}
       me={me}
       tgReady={telegramConfigured()}
+      patreons={patreons.map((p) => ({ ...p, clicks: Number(clicks[p.id]) || 0 }))}
     />
   );
 }

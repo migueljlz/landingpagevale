@@ -11,7 +11,11 @@ import { compact, freq, activeToday, fmtHeight, lastPostText } from "@/lib/forma
 import { IconTelegram, IconUsers, IconTrend, IconEye, IconCake, IconRuler, IconStar, IconCrown } from "@/components/Icons";
 import AgeGate from "@/components/AgeGate";
 
-export const dynamic = "force-dynamic";
+// Cada ficha se genera la primera vez que alguien la abre y se guarda 5 min (el admin la refresca al guardar)
+export const revalidate = 300;
+export async function generateStaticParams() {
+  return [];
+}
 
 const load = cache(async (id) => {
   const all = await getPublicProfiles();

@@ -1,5 +1,6 @@
 import { isAdmin } from "@/lib/auth";
 import { syncFolder } from "@/lib/telegramSync";
+import { refreshPublicPages } from "@/lib/refresh";
 
 export const maxDuration = 300;
 
@@ -8,7 +9,9 @@ export async function POST(req) {
   if (!(await isAdmin())) return Response.json({ error: "No autorizado" }, { status: 401 });
   const { slug } = await req.json().catch(() => ({}));
   try {
-    return Response.json(await syncFolder(slug));
+    const res = await syncFolder(slug);
+    refreshPublicPages();
+    return Response.json(res);
   } catch (e) {
     return Response.json({ error: e.message }, { status: 400 });
   }

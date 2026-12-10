@@ -3,6 +3,8 @@ import { useRef, useState } from "react";
 import { COUNTRIES, flag } from "@/lib/countries";
 import FoldersPanel from "./FoldersPanel";
 import AdminsPanel from "./AdminsPanel";
+import PatreonPanel from "./PatreonPanel";
+import { compress } from "./compress";
 import { isInactive, daysSince, INACTIVE_DAYS, hiddenReason } from "@/lib/visibility";
 import { duplicateGroups } from "@/lib/duplicates";
 import { freq } from "@/lib/format";
@@ -12,19 +14,7 @@ const EMPTY = {
   members: "", photos: "", cover: "", access: "free", featured: false, hidden: false,
 };
 
-// Reduce la imagen en el navegador (máx. 1200px, WebP) para subir rápido y no pasar el límite de Vercel
-async function compress(file) {
-  const bmp = await createImageBitmap(file);
-  const scale = Math.min(1, 1200 / Math.max(bmp.width, bmp.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bmp.width * scale);
-  canvas.height = Math.round(bmp.height * scale);
-  canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
-  const blob = await new Promise((r) => canvas.toBlob(r, "image/webp", 0.86));
-  return new File([blob], "foto.webp", { type: "image/webp" });
-}
-
-export default function AdminPanel({ initial, storage, folders = [], tgReady, admins = [], me }) {
+export default function AdminPanel({ initial, storage, folders = [], tgReady, admins = [], me, patreons = [] }) {
 
   const [profiles, setProfiles] = useState(initial);
   const [form, setForm] = useState(EMPTY);
@@ -132,6 +122,7 @@ export default function AdminPanel({ initial, storage, folders = [], tgReady, ad
       </div>
 
       <FoldersPanel initialFolders={folders} tgReady={tgReady} />
+      <PatreonPanel initial={patreons} />
       <AdminsPanel initialAdmins={admins} me={me.username} />
 
       {(dupGroups.length > 0 || notDup.length > 0) && (

@@ -31,3 +31,13 @@ En Vercel abre tu proyecto → **Analytics** → **Enable** (Web Analytics, grat
 3. En Vercel añade `TG_API_ID`, `TG_API_HASH`, `TG_SESSION` y `CRON_SECRET`. El cron de `vercel.json` corre cada día (15:00 UTC) y sincroniza la carpeta que lleva más tiempo sin actualizarse.
 
 Reglas: canal nuevo → se publica; canal que sigue → se actualizan miembros (nombre, descripción y foto solo si no los editaste a mano); canal que ya no está en ninguna carpeta → se oculta y reaparece si vuelve. La galería se ordena por seguidores y muestra al inicio la tarjeta “¿Las quieres a todas?” con los links de cada carpeta.
+
+## Patreon
+En `/admin` → **🧡 Patreon** pega uno o varios links (uno por línea). Se leen solos el nombre, la frase, la descripción y la foto de la página pública de cada creadora, y aparecen en `/patreon`.
+- Cada día (cron de `vercel.json`, 16:30 UTC) se vuelven a revisar; lo que edites a mano (nombre, frase, descripción, foto) se respeta.
+- Si una página ya no existe se marca **LINK ROTO** arriba del panel, deja de mostrarse y puedes ocultarla o eliminarla.
+
+## Caché y buscadores
+- La portada, `/patreon` y las fichas se guardan ya generadas 5 minutos; al guardar algo en el admin o sincronizar se refrescan al momento.
+- `/sitemap.xml` lista todas las fichas para Google. Para que use tu dominio propio, define `NEXT_PUBLIC_SITE_URL` (p. ej. `https://tudominio.com`).
+- "Tendencia aquí" cuenta los clics de los últimos 7 días (sin bots y uno por persona cada hora).

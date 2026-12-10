@@ -24,3 +24,11 @@ export function IconTelegram(props) {
     </svg>
   );
 }
+export function IconPatreon(props) {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" {...props}>
+      <circle cx="14.5" cy="9.5" r="6.5" />
+      <rect x="3" y="3" width="3.6" height="18" rx="0.6" />
+    </svg>
+  );
+}

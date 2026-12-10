@@ -1,12 +1,30 @@
-import { getProfile, addClick } from "@/lib/store";
+import { getProfile, getPatreons, addClick } from "@/lib/store";
 
-// Cuenta el clic y redirige al canal de Telegram (o a un post concreto con ?post=123)
+const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|discord|curl|wget|python|headless/i;
+const COOKIE = "mf_clk";
+
+// Cuenta el clic y redirige al canal de Telegram (o a un post concreto con ?post=123) o al Patreon
 export async function GET(req, { params }) {
   const { id } = await params;
+  let target = null;
   const p = await getProfile(id);
-  if (!p || p.hidden) return Response.redirect(new URL("/", req.url), 302);
-  await addClick(id).catch(() => {});
-  const post = new URL(req.url).searchParams.get("post");
-  const base = p.telegram.replace(/\/$/, "");
-  return Response.redirect(/^\d{1,9}$/.test(post || "") ? `${base}/${post}` : p.telegram, 302);
+  if (p && !p.hidden) {
+    const post = new URL(req.url).searchParams.get("post");
+    const base = p.telegram.replace(/\/$/, "");
+    target = /^\d{1,9}$/.test(post || "") ? `${base}/${post}` : p.telegram;
+  } else if (!p) {
+    const pt = (await getPatreons()).find((x) => x.id === id);
+    if (pt && !pt.hidden) target = pt.url;
+  }
+  if (!target) return Response.redirect(new URL("/", req.url), 302);
+
+  // Un clic por persona y perfil cada hora; los bots y las vistas previas de links no cuentan
+  const seen = (req.headers.get("cookie") || "").match(new RegExp(`${COOKIE}=([\\w.-]*)`))?.[1]?.split(".").filter(Boolean) || [];
+  const res = new Response(null, { status: 302, headers: { Location: target } });
+  if (!BOT.test(req.headers.get("user-agent") || "") && !seen.includes(id)) {
+    await addClick(id).catch(() => {});
+    const next = [id, ...seen].slice(0, 40).join(".");
+    res.headers.append("Set-Cookie", `${COOKIE}=${next}; Path=/go; Max-Age=3600; HttpOnly; SameSite=Lax`);
+  }
+  return res;
 }
