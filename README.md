@@ -44,3 +44,9 @@ En `/admin` → **🧡 Patreon** o **💚 Fanvue** pega uno o varios links (uno 
 - La portada, `/patreon` y las fichas se guardan ya generadas 5 minutos; al guardar algo en el admin o sincronizar se refrescan al momento.
 - `/sitemap.xml` lista todas las fichas para Google. Para que use tu dominio propio, define `NEXT_PUBLIC_SITE_URL` (p. ej. `https://tudominio.com`).
 - "Tendencia aquí" cuenta los clics de los últimos 7 días (sin bots y uno por persona cada hora).
+
+## Estadísticas del admin
+Arriba de `/admin` → **📊 Estadísticas**: visitas y visitantes únicos de hoy, ayer, últimos 7 días y semana anterior; clics por destino (Telegram, Patreon, Fanvue, carpetas); gráfica de 14 días; perfiles con más clics, fichas más vistas y clics en cada carpeta de «¿Las quieres a todas?».
+- Las visitas las cuenta el propio sitio (`/api/ping`), sin bots ni páginas del admin. Se guardan 16 días en Redis.
+- Los días se cuentan con la hora de México; para otra zona define `STATS_TZ` (p. ej. `America/Bogota`).
+- Vercel Analytics sigue activo para ver países, dispositivos y de dónde llegan las visitas.

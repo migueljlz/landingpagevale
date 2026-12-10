@@ -299,7 +299,7 @@ function JoinCard({ folders, total }) {
         <p>Únete de un solo toque a una carpeta de Telegram con todos sus canales. Elige la que prefieras 👇</p>
         <div className="join-list">
           {folders.map((f) => (
-            <a key={f.link} href={f.link} target="_blank" rel="noopener noreferrer" className="join-btn">
+            <a key={f.link} href={f.slug ? `/go/f_${f.slug}` : f.link} target="_blank" rel="noopener noreferrer" className="join-btn">
               <IconTelegram width={18} height={18} />
               <span>
                 <b>{f.title}</b>

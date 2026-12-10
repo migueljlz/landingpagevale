@@ -4,6 +4,7 @@ import { COUNTRIES, flag } from "@/lib/countries";
 import FoldersPanel from "./FoldersPanel";
 import AdminsPanel from "./AdminsPanel";
 import CreatorsPanel from "./CreatorsPanel";
+import AdminStats from "./AdminStats";
 import { compress } from "./compress";
 import { isInactive, daysSince, INACTIVE_DAYS, hiddenReason } from "@/lib/visibility";
 import { duplicateGroups } from "@/lib/duplicates";
@@ -14,7 +15,7 @@ const EMPTY = {
   members: "", photos: "", cover: "", access: "free", featured: false, hidden: false,
 };
 
-export default function AdminPanel({ initial, storage, folders = [], tgReady, admins = [], me, creators = {} }) {
+export default function AdminPanel({ initial, storage, folders = [], tgReady, admins = [], me, creators = {}, stats }) {
 
   const [profiles, setProfiles] = useState(initial);
   const [form, setForm] = useState(EMPTY);
@@ -121,6 +122,7 @@ export default function AdminPanel({ initial, storage, folders = [], tgReady, ad
         <div className="stat"><b style={{ fontSize: 18, paddingTop: 6 }}>{top && top.clicks ? `${top.name} (${top.clicks})` : "—"}</b><span>Más popular</span></div>
       </div>
 
+      {stats && <AdminStats s={stats} />}
       <FoldersPanel initialFolders={folders} tgReady={tgReady} />
       <CreatorsPanel platform="patreon" initial={creators.patreon || []} />
       <CreatorsPanel platform="fanvue" initial={creators.fanvue || []} />

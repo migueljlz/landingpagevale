@@ -1,6 +1,7 @@
 import { currentAdmin } from "@/lib/auth";
 import { getProfiles, getClicks, storageStatus, getAdmins, getCreators, CREATOR_PLATFORMS } from "@/lib/store";
 import { telegramConfigured, getFolders } from "@/lib/telegramSync";
+import { getAdminStats } from "@/lib/stats";
 import LoginForm from "@/components/LoginForm";
 import AdminPanel from "@/components/AdminPanel";
 
@@ -25,6 +26,7 @@ export default async function AdminPage() {
       me={me}
       tgReady={telegramConfigured()}
       creators={creators}
+      stats={await getAdminStats().catch(() => null)}
     />
   );
 }

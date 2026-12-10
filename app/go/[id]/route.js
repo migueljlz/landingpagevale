@@ -1,14 +1,19 @@
 import { getProfile, findCreator, addClick } from "@/lib/store";
+import { getFolders } from "@/lib/telegramSync";
 
 const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|discord|curl|wget|python|headless/i;
 const COOKIE = "mf_clk";
 
-// Cuenta el clic y redirige al canal de Telegram (o a un post concreto con ?post=123) o a su página de Patreon / Fanvue
+// Cuenta el clic y redirige al canal de Telegram (o a un post concreto con ?post=123) a su página de Patreon / Fanvue, o a una carpeta de Telegram
 export async function GET(req, { params }) {
   const { id } = await params;
   let target = null;
-  const p = await getProfile(id);
-  if (p && !p.hidden) {
+  // f_<slug> = botón de una carpeta de la tarjeta "¿Las quieres a todas?"
+  const p = id.startsWith("f_") ? null : await getProfile(id);
+  if (id.startsWith("f_")) {
+    const f = (await getFolders()).find((x) => `f_${x.slug}` === id);
+    if (f) target = f.link;
+  } else if (p && !p.hidden) {
     const post = new URL(req.url).searchParams.get("post");
     const base = p.telegram.replace(/\/$/, "");
     target = /^\d{1,9}$/.test(post || "") ? `${base}/${post}` : p.telegram;

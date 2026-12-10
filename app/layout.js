@@ -1,6 +1,7 @@
 import { Outfit } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SITE_URL } from "@/lib/site";
+import VisitPing from "@/components/VisitPing";
 import "./globals.css";
 
 const outfit = Outfit({ subsets: ["latin"], variable: "--font" });
@@ -22,6 +23,7 @@ export default function RootLayout({ children }) {
       <body>
         {children}
         <Analytics />
+        <VisitPing />
       </body>
     </html>
   );
