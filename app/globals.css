@@ -528,13 +528,19 @@ a { color: inherit; text-decoration: none; }
   position: relative; flex: 0 0 104px; height: 140px; border-radius: 18px; overflow: hidden; scroll-snap-align: start;
   background: var(--panel-solid); border: 1px solid var(--line-2);
 }
-.mini.star-day { flex-basis: 168px; border-color: rgba(246, 196, 83, .6); }
+/* Chica del día: una luz dorada recorre el borde */
+.mini.star-day { flex-basis: 168px; border: 0; background: #5d4713; }
+.mini.star-day::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 240px; height: 240px; margin: -120px 0 0 -120px;
+  background: conic-gradient(transparent 0 55%, var(--gold) 78%, #fff3cf 88%, transparent 96%); animation: turn 3.6s linear infinite;
+}
+.mini.star-day img { position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); border-radius: 16px; }
 .mini img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; display: block; }
 .mini span {
   position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 10px 9px; font-size: 13px; font-weight: 700;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: linear-gradient(transparent, rgba(4, 7, 15, .9));
 }
-.mini.star-day span { font-size: 16px; }
+.mini.star-day span { font-size: 16px; left: 2px; right: 2px; bottom: 2px; border-radius: 0 0 16px 16px; }
 .mini em {
   position: absolute; top: 8px; left: 8px; display: inline-flex; align-items: center; gap: 4px; font-style: normal; font-size: 11px; font-weight: 800;
   padding: 4px 9px; border-radius: 20px; background: linear-gradient(135deg, var(--gold), #f59e0b); color: #3a2500;
@@ -555,4 +561,35 @@ a { color: inherit; text-decoration: none; }
   .disc-filters .chip small { margin-left: 5px; }
   .clear { width: 44px; height: 44px; margin-right: -14px; place-items: center; }
   .disc-card .tg-btn { height: 46px; }
+}
+
+/* ---------- animaciones ---------- */
+@keyframes turn { to { transform: rotate(1turn); } }
+
+/* brillo mientras carga cada foto */
+img.loading { background: linear-gradient(100deg, #111a2e 35%, #24304d 50%, #111a2e 65%) 0 0 / 250% 100%; animation: shimmer 1.3s linear infinite; }
+@keyframes shimmer { from { background-position: 125% 0; } to { background-position: -125% 0; } }
+
+/* la foto crece de la tarjeta a la ficha (components/PageMotion.js) */
+@view-transition { navigation: auto; }
+.card > img, .pp-mini img, .pp-photo img, .mini img, .disc-card > img { border-radius: inherit; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .25s; }
+::view-transition-group(foto-chica) { animation-duration: .38s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+::view-transition-old(foto-chica), ::view-transition-new(foto-chica) { height: 100%; width: 100%; object-fit: cover; object-position: center 20%; border-radius: 22px; }
+/* los botones fijos se quedan por encima de la foto */
+.bottom-nav { view-transition-name: menu-abajo; }
+.pp-sticky { view-transition-name: boton-abajo; }
+
+/* corazones al dar "me gusta" */
+.hearts { position: absolute; left: 50%; bottom: 40px; z-index: 9; pointer-events: none; }
+.hearts i { position: absolute; font-style: normal; opacity: 0; animation: heart .95s ease-out both; }
+@keyframes heart {
+  0% { opacity: 0; transform: translate(-50%, 0) scale(.3); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--x)), var(--y)) rotate(var(--r)) scale(1.15); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  img.loading, .mini.star-day::before { animation: none; }
 }

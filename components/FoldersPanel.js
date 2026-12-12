@@ -12,7 +12,9 @@ function summary(s) {
   if (!s) return "Aún no se sincroniza";
   const when = new Date(s.at).toLocaleString("es");
   if (!s.ok) return `❌ ${when} · ${s.error}`;
-  return `✅ ${when} · ${s.added.length} nuevos · ${s.updated} actualizados · ${s.hidden.length} ocultados` +
+  return `✅ ${when} · ${s.added.length} nuevos · ${s.updated} actualizados · ${s.removed?.length || 0} eliminados` +
+    (s.hidden?.length ? ` · ${s.hidden.length} ocultados` : "") +
+    (s.held ? ` · ⚠️ faltan ${s.held} canales de golpe: se ocultaron y se eliminarán si la próxima sincronización lo confirma` : "") +
     (s.restored?.length ? ` · ${s.restored.length} reaparecieron` : "") +
     (s.noPhoto?.length ? ` · ${s.noPhoto.length} sin foto (no se publican)` : "") +
     (s.inactive ? ` · ${s.inactive} inactivos +30 días (ocultos)` : "") +
@@ -68,10 +70,15 @@ export default function FoldersPanel({ initialFolders, tgReady }) {
   }
 
   async function remove(f) {
-    if (!confirm(`¿Quitar la carpeta "${f.title || f.slug}"? Sus canales que no estén en otra carpeta se ocultarán (no se borran).`)) return;
-    const { folders: next } = await post("/api/admin/folders", { slug: f.slug }, "DELETE");
-    setFolders(next);
-    location.reload();
+    if (!confirm(`¿Quitar la carpeta "${f.title || f.slug}"? Sus canales que no estén en otra carpeta se ELIMINARÁN con sus imágenes. No se puede deshacer.`)) return;
+    setError("");
+    try {
+      const { folders: next } = await post("/api/admin/folders", { slug: f.slug }, "DELETE");
+      setFolders(next);
+      location.reload();
+    } catch (e) {
+      setError(e.message);
+    }
   }
 
   return (
@@ -83,7 +90,7 @@ export default function FoldersPanel({ initialFolders, tgReady }) {
         )}
       </div>
       <p style={{ color: "var(--muted)", fontSize: 14, marginBottom: 14 }}>
-        Cada día se actualiza sola la carpeta más antigua. Los canales nuevos se publican; los que ya no estén en ninguna carpeta se ocultan.
+        Cada día se actualiza sola la carpeta más antigua. Los canales nuevos se publican; los que ya no estén en ninguna carpeta se eliminan con sus imágenes.
         Los links aparecen en la tarjeta “Únete a todas” de la galería.
       </p>
       {!tgReady && <div className="warn">⚠️ Falta iniciar sesión en Telegram: ejecuta <code>npm run tg:login</code> y reinicia el servidor.</div>}

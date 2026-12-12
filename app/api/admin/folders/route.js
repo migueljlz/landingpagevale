@@ -30,7 +30,11 @@ export async function PATCH(req) {
 export async function DELETE(req) {
   if (!(await isAdmin())) return Response.json({ error: "No autorizado" }, { status: 401 });
   const { slug } = await req.json().catch(() => ({}));
-  const res = await removeFolder(slug);
-  refreshPublicPages();
-  return Response.json(res);
+  try {
+    const res = await removeFolder(slug);
+    refreshPublicPages();
+    return Response.json(res);
+  } catch (e) {
+    return Response.json({ error: e.message }, { status: 400 });
+  }
 }

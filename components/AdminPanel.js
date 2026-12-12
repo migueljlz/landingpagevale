@@ -277,7 +277,7 @@ export default function AdminPanel({ initial, storage, folders = [], tgReady, ad
                     {flag(p.country)} {p.name}
                     {p.featured && <span className="pill" style={{ background: "var(--gold)", color: "#3a2500" }}>DESTACADA</span>}
                     {p.access === "vip" && <span className="pill" style={{ background: "#8b5cf6" }}>VIP</span>}
-                    {p.hidden && <span className="pill" style={{ background: "#475569" }}>{p.tg?.noPhoto ? "SIN FOTO EN TELEGRAM" : p.tg?.missing ? "FUERA DE LA CARPETA" : "OCULTA"}</span>}
+                    {p.hidden && <span className="pill" style={{ background: "#475569" }}>{p.tg?.noPhoto ? "SIN FOTO EN TELEGRAM" : p.tg?.noLink ? "SIN LINK PÚBLICO" : p.tg?.missing ? "FUERA DE LA CARPETA" : "OCULTA"}</span>}
                     {p.source === "telegram" && <span className="pill" style={{ background: "#2aabee" }}>TG</span>}
                     {isInactive(p) && <span className="pill" style={{ background: "#64748b" }}>INACTIVA{p.showInactive ? " (VISIBLE)" : ""}</span>}
                     {dupIds.has(p.id) && <span className="pill" style={{ background: "#7c3aed" }}>DUPLICADA</span>}

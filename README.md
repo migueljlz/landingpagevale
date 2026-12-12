@@ -30,7 +30,7 @@ En Vercel abre tu proyecto → **Analytics** → **Enable** (Web Analytics, grat
 2. Reinicia `npm run dev`, entra a `/admin` y añade cada link `https://t.me/addlist/...` con **➕ Añadir carpeta** (puedes tener varias).
 3. En Vercel añade `TG_API_ID`, `TG_API_HASH`, `TG_SESSION` y `CRON_SECRET`. El cron de `vercel.json` corre cada día (15:00 UTC) y sincroniza la carpeta que lleva más tiempo sin actualizarse.
 
-Reglas: canal nuevo → se publica; canal que sigue → se actualizan miembros (nombre, descripción y foto solo si no los editaste a mano); canal que ya no está en ninguna carpeta → se oculta y reaparece si vuelve. La galería se ordena por seguidores y muestra al inicio la tarjeta “¿Las quieres a todas?” con los links de cada carpeta (en celular, después de las 4 primeras chicas). El nombre que ve el público se cambia con **Renombrar** en el panel de carpetas.
+Reglas: canal nuevo → se publica; canal que sigue → se actualizan miembros (nombre, descripción y foto solo si no los editaste a mano); canal que ya no está en ninguna carpeta → **se elimina con sus imágenes** (también al quitar una carpeta); si vuelve, entra como nuevo. Si sigue en la carpeta pero se quedó sin foto o sin link público, solo se oculta. Para no borrar por error: si Telegram falla o devuelve la carpeta vacía no se toca nada, y si de golpe faltan más de la mitad de los canales (10 o más) primero se ocultan y se eliminan en la siguiente sincronización si siguen faltando. La galería se ordena por seguidores y muestra al inicio la tarjeta “¿Las quieres a todas?” con los links de cada carpeta (en celular, después de las 4 primeras chicas). El nombre que ve el público se cambia con **Renombrar** en el panel de carpetas.
 
 ## Patreon y Fanvue
 En `/admin` → **🧡 Patreon** o **💚 Fanvue** pega uno o varios links (uno por línea; el texto que no sea link se ignora). Se leen solos el nombre, la descripción y la foto de la página pública de cada creadora, y aparecen en `/patreon` y `/fanvue`.
@@ -50,6 +50,11 @@ En `/admin` → **🧡 Patreon** o **💚 Fanvue** pega uno o varios links (uno 
 - Arriba de la portada sale la **Chica del día** y la fila **Activas hoy**; cambian solas cada día (`lib/daily.js`). Si hay menos de 4 activas, la fila se completa con otras y se llama **Para hoy**.
 - **También te pueden gustar** y Sorpréndeme comparan país, etiquetas, descripción y seguidores (`lib/similar.js`). Mientras más etiquetas y países pongas en el admin, más atinan.
 - El buscador ignora acentos y mayúsculas.
+
+## Animaciones
+- La foto crece de la tarjeta a la ficha y regresa al volver (`components/PageMotion.js`; Chrome 126+ y Safari 18.2+, en otros navegadores abre normal).
+- Tarjetas que suben al bajar la página (`components/motion.js`), brillo mientras carga cada foto (`components/Photo.js`), borde dorado en la Chica del día y corazones al dar "me gusta" en Sorpréndeme (vibra en Android; iPhone no lo permite).
+- Se apagan solas si la persona activó "Reducir movimiento" en su teléfono.
 
 ## Seguridad del admin
 Tras 5 intentos de login en 15 minutos desde la misma conexión, se bloquea hasta que pase ese tiempo. Entrar bien reinicia la cuenta. No se guarda la IP, solo una huella que caduca sola.

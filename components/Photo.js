@@ -7,13 +7,21 @@ const OWN = /^(\/uploads\/|https:\/\/[\w-]+\.public\.blob\.vercel-storage\.com\/
 export const photoUrl = (src, w) => (OWN.test(src || "") ? `/_next/image?url=${encodeURIComponent(src)}&w=${w}&q=75` : src);
 
 // Si la versión ligera falla (p. ej. se agota el cupo gratis de Vercel), muestra la foto original
-export default function Photo({ src, w = 480, alt = "", ...props }) {
+export default function Photo({ src, w = 480, alt = "", className = "", under = false, ...props }) {
   const ref = useRef(null);
   const [failed, setFailed] = useState(null); // el src que falló
+  const [ready, setReady] = useState(null); // el src que ya se ve (mientras tanto, brillo de carga)
   useEffect(() => {
     // Pudo fallar antes de que React estuviera listo
     const el = ref.current;
     if (el?.complete && el.naturalWidth === 0 && el.currentSrc) setFailed(src);
+    else if (el?.complete && el.naturalWidth > 0) setReady(src);
   }, [src]);
-  return <img {...props} ref={ref} alt={alt} src={failed === src ? src : photoUrl(src, w)} onError={() => setFailed(src)} />;
+  return (
+    <img {...props} ref={ref} alt={alt} className={`${className} ${ready === src ? "" : "loading"}`.trim() || undefined}
+      style={under ? { backgroundImage: `url("${photoUrl(src, 480)}")`, backgroundSize: "cover", backgroundPosition: "center 20%", animation: "none" } : undefined}
+      src={failed === src ? src : photoUrl(src, w)}
+      onLoad={() => setReady(src)}
+      onError={() => (failed === src ? setReady(src) : setFailed(src))} />
+  );
 }

@@ -61,8 +61,9 @@ export default async function ProfilePage({ params }) {
       </header>
 
       <section className="pp-hero">
-        <div className="pp-photo">
-          <Photo src={p.cover || p.image} w={640} alt={p.name} />
+        {/* Debajo va la versión pequeña, que ya está descargada: así la foto crece sin verse vacía */}
+        <div className="pp-photo" data-ficha>
+          <Photo src={p.cover || p.image} w={640} alt={p.name} fetchPriority="high" under />
           <div className="badges pp-badges">
             {activeToday(p) && <span className="badge today">● Activa hoy</span>}
           </div>
@@ -116,10 +117,10 @@ export default async function ProfilePage({ params }) {
           <h2>También te pueden gustar</h2>
           <div className="pp-more">
             {more.map((x) => (
-              <Link key={x.id} href={`/chica/${x.id}`} className="pp-mini">
+              <a key={x.id} href={`/chica/${x.id}`} className="pp-mini" data-chica={x.id}>
                 <Photo src={x.cover || x.image} alt={x.name} loading="lazy" />
                 <span>{x.country && flag(x.country)} {x.name}</span>
-              </Link>
+              </a>
             ))}
           </div>
         </section>

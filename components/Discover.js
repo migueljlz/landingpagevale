@@ -6,6 +6,7 @@ import { comparable, similarity } from "@/lib/similar";
 import { IconTelegram, IconPatreon, IconFanvue, IconX, IconUsers } from "./Icons";
 import AgeGate from "./AgeGate";
 import Photo from "./Photo";
+import { calm } from "./motion";
 
 const PLAT = {
   telegram: { label: "Telegram", Icon: IconTelegram, cta: "Ver perfil" },
@@ -42,6 +43,7 @@ export default function Discover({ items, siteName }) {
   const [toast, setToast] = useState("");
   const [drag, setDrag] = useState({ x: 0, y: 0, active: false });
   const [leaving, setLeaving] = useState(null); // "left" | "right"
+  const [hearts, setHearts] = useState(null); // corazones del último "me gusta"
   const start = useRef(null);
   const moved = useRef(0);
 
@@ -86,11 +88,34 @@ export default function Discover({ items, siteName }) {
     return () => clearTimeout(t);
   }, [toast]);
 
+  useEffect(() => {
+    if (!hearts) return;
+    const t = setTimeout(() => setHearts(null), 1300);
+    return () => clearTimeout(t);
+  }, [hearts]);
+
+  // Corazones que suben y una vibración corta (en iPhone la web no puede vibrar)
+  function celebrate() {
+    if (calm()) return;
+    navigator.vibrate?.(18);
+    setHearts({
+      key: Date.now(),
+      list: Array.from({ length: 12 }, (_, i) => ({
+        "--x": `${Math.round((Math.random() - 0.5) * 260)}px`,
+        "--y": `${-Math.round(160 + Math.random() * 240)}px`,
+        "--r": `${Math.round((Math.random() - 0.5) * 70)}deg`,
+        fontSize: `${Math.round(18 + Math.random() * 24)}px`,
+        animationDelay: `${i * 22}ms`,
+      })),
+    });
+  }
+
   const current = queue?.[0];
 
   function decide(dir) {
     if (!current || leaving) return;
     setLeaving(dir);
+    if (dir === "right") celebrate();
     const before = queue;
     setTimeout(() => {
       const [item, ...rest] = before;
@@ -207,6 +232,7 @@ export default function Discover({ items, siteName }) {
             <button className="btn-primary" onClick={() => restart(plat)}>🔄 Volver a empezar</button>
           </div>
         )}
+        {hearts && <div className="hearts" key={hearts.key} aria-hidden="true">{hearts.list.map((st, i) => <i key={i} style={st}>❤️</i>)}</div>}
         {toast && <div className="disc-toast">{toast}</div>}
       </div>
 
@@ -228,7 +254,7 @@ export default function Discover({ items, siteName }) {
 function Card({ p, style, like = 0, nope = 0, back, ...handlers }) {
   const { label, Icon, cta } = PLAT[p.platform];
   return (
-    <div className={`disc-card ${back ? "back" : ""}`} style={style} {...handlers}>
+    <div className={`disc-card ${back ? "back" : ""}`} data-chica={!back && p.platform === "telegram" ? p.id : undefined} style={style} {...handlers}>
       <Photo src={p.image} w={640} alt={p.name} draggable={false} />
       {!back && (
         <>

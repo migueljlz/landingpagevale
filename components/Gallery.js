@@ -7,6 +7,7 @@ import {
 } from "./Icons";
 import AgeGate from "./AgeGate";
 import Photo from "./Photo";
+import { useRise } from "./motion";
 import { compact, freq, activeToday } from "@/lib/format";
 import { norm } from "@/lib/text";
 
@@ -102,6 +103,7 @@ export default function Gallery({ profiles, folders = [], siteName, platform = "
     io.observe(el);
     return () => io.disconnect();
   }, [list.length, limit]);
+  useRise(".grid > .card", [list, limit]);
 
 
   const [brand, heart] = siteName.includes("❤️") ? [siteName.replace("❤️", "").trim(), true] : [siteName, false];
@@ -231,7 +233,7 @@ export default function Gallery({ profiles, folders = [], siteName, platform = "
 function Mini({ p, star, platform = "telegram" }) {
   const link = platform === "telegram" ? { href: `/chica/${p.id}` } : { href: `/go/${p.id}`, target: "_blank", rel: "noopener noreferrer" };
   return (
-    <a className={`mini ${star ? "star-day" : ""}`} {...link}>
+    <a className={`mini ${star ? "star-day" : ""}`} data-chica={platform === "telegram" ? p.id : undefined} {...link}>
       <Photo src={p.cover || p.image} alt="" />
       {star ? <em><IconCrown width={13} height={13} /> Chica del día</em> : activeToday(p) && <i title="Activa hoy" />}
       <span>{p.name}</span>
@@ -249,7 +251,7 @@ function CardStat({ p, sort }) {
 
 function Card({ p, rank, eager, sort }) {
   return (
-    <div className={`card ${p.featured ? "featured" : ""} ${p.cover ? "has-cover" : ""}`}>
+    <div className={`card ${p.featured ? "featured" : ""} ${p.cover ? "has-cover" : ""}`} data-chica={p.id}>
       {/* Toda la tarjeta abre la ficha; el botón azul va directo a Telegram */}
       <a className="card-link" href={`/chica/${p.id}`} aria-label={`Ver perfil de ${p.name}`} />
       {/* Foto adicional (si existe) como principal; al pasar el mouse se ve la foto de Telegram */}

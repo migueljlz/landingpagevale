@@ -1,6 +1,7 @@
 import { Outfit } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SITE_URL } from "@/lib/site";
+import PageMotion from "@/components/PageMotion";
 import VisitPing from "@/components/VisitPing";
 import "./globals.css";
 
@@ -20,6 +21,7 @@ export const viewport = { themeColor: "#070b16" };
 export default function RootLayout({ children }) {
   return (
     <html lang="es" className={outfit.variable}>
+      <head><PageMotion /></head>
       <body>
         {children}
         <Analytics />
