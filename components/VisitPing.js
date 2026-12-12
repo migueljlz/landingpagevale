@@ -15,7 +15,7 @@ export default function VisitPing() {
     } catch {
       return;
     }
-    const body = JSON.stringify({ path, vid });
+    const body = JSON.stringify({ path, vid, touch: navigator.maxTouchPoints > 1 });
     if (!navigator.sendBeacon?.("/api/ping", new Blob([body], { type: "application/json" })))
       fetch("/api/ping", { method: "POST", body, headers: { "Content-Type": "application/json" }, keepalive: true }).catch(() => {});
   }, [path]);

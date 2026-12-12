@@ -54,6 +54,74 @@ function Rank({ title, rows, unit, empty }) {
   );
 }
 
+const PERIODS = [["today", "Hoy"], ["yesterday", "Ayer"], ["week", "7 días"]];
+const DEVICES = [["mobile", "📱 Teléfono o tablet", "#ff4f8b"], ["desktop", "💻 Computadora", "#3b82f6"]];
+const pctOf = (n, total) => (total ? Math.round((n / total) * 100) : 0);
+
+// Lista de países o ciudades con su porcentaje del total de personas
+function Places({ title, rows, total }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? rows : rows.slice(0, 6);
+  return (
+    <div>
+      <p className="stats-label">{title}</p>
+      {rows.length === 0 ? <p className="stats-empty">Sin datos todavía.</p> : (
+        <div className="rank">
+          {shown.map((r) => (
+            <div key={r.id} className="rank-row">
+              <span className="place-flag">{r.flag || "🌐"}</span>
+              <div className="rank-main">
+                <div className="rank-name"><span>{r.name}</span></div>
+                <div className="rank-bar"><div style={{ width: `${(r.count / total) * 100}%`, background: "var(--accent)" }} /></div>
+              </div>
+              <b>{r.count.toLocaleString("es")} <small>{pctOf(r.count, total)}%</small></b>
+            </div>
+          ))}
+        </div>
+      )}
+      {rows.length > 6 && <button className="linklike" style={{ marginTop: 10 }} onClick={() => setAll(!all)}>{all ? "Ver menos" : `Ver ${rows.length - 6} más`}</button>}
+    </div>
+  );
+}
+
+// De dónde viene el público y qué aparato usa
+function Audience({ audience }) {
+  const [period, setPeriod] = useState("today");
+  const a = audience[period];
+  const total = a.mobile + a.desktop;
+  return (
+    <div className="panel" style={{ marginBottom: 14 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+        <h3 className="stats-h" style={{ margin: 0 }}>🌎 Tu público</h3>
+        <div className="seg">
+          {PERIODS.map(([k, l]) => <button key={k} className={period === k ? "on" : ""} onClick={() => setPeriod(k)}>{l}</button>)}
+        </div>
+      </div>
+      {total === 0 ? <p className="stats-empty" style={{ marginTop: 12 }}>Aún no hay datos de este periodo: el lugar y el aparato se cuentan desde esta versión.</p> : (
+        <>
+          <p className="stats-label">Aparato</p>
+          <div className="kpis two">
+            {DEVICES.map(([k, label, color]) => (
+              <div key={k} className="stat kpi">
+                <b>{pctOf(a[k], total)}%</b>
+                <span>{label} · {a[k].toLocaleString("es")}</span>
+                <div className="rank-bar" style={{ marginTop: 8 }}><div style={{ width: `${(a[k] / total) * 100}%`, background: color }} /></div>
+              </div>
+            ))}
+          </div>
+          <div className="places">
+            <Places key={`p-${period}`} title="Países" rows={a.countries} total={total} />
+            <Places key={`c-${period}`} title="Ciudades (top 10)" rows={a.cities} total={total} />
+          </div>
+        </>
+      )}
+      <p className="stats-empty" style={{ marginTop: 12 }}>
+        Personas, contadas una vez por día{period === "week" ? " (quien entra varios días suma uno por cada día)" : ""}. La ciudad es aproximada: con datos móviles o VPN puede salir otra.
+      </p>
+    </div>
+  );
+}
+
 export default function AdminStats({ s }) {
   const [metric, setMetric] = useState("views");
   const series = s.perDay.map((d) => ({
@@ -125,6 +193,8 @@ export default function AdminStats({ s }) {
           ))}
         </div>
       </div>
+
+      <Audience audience={s.audience} />
 
       <div className="stats-grid">
         <Rank title="🔥 Perfiles con más clics · 7 días" rows={s.topClicks} unit="clics" empty="Aún no hay clics esta semana." />

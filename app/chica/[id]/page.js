@@ -9,6 +9,8 @@ import { COUNTRIES, flag } from "@/lib/countries";
 import { compact, freq, activeToday, fmtHeight, lastPostText } from "@/lib/format";
 import { IconTelegram, IconUsers, IconTrend, IconEye, IconCake, IconRuler, IconStar } from "@/components/Icons";
 import AgeGate from "@/components/AgeGate";
+import Photo from "@/components/Photo";
+import BackLink from "@/components/BackLink";
 
 // Cada ficha se genera la primera vez que alguien la abre y se guarda 5 min (el admin la refresca al guardar)
 export const revalidate = 300;
@@ -57,13 +59,13 @@ export default async function ProfilePage({ params }) {
   return (
     <div className="profile-page">
       <header className="pp-top">
-        <Link href="/" className="pp-back">← Galería</Link>
+        <BackLink />
         <Link href="/" className="pp-logo">{SITE_NAME}</Link>
       </header>
 
       <section className="pp-hero">
         <div className="pp-photo">
-          <img src={p.cover || p.image} alt={p.name} />
+          <Photo src={p.cover || p.image} w={640} alt={p.name} />
           <div className="badges pp-badges">
             {activeToday(p) && <span className="badge today">● Activa hoy</span>}
           </div>
@@ -71,7 +73,7 @@ export default async function ProfilePage({ params }) {
 
         <div className="pp-info">
           <h1>
-            {p.cover && <img className="pp-avatar" src={p.image} alt="" />}
+            {p.cover && <Photo className="pp-avatar" src={p.image} w={96} />}
             <span>{p.name}</span>
             {p.featured && <IconStar className="star" width={22} height={22} />}
           </h1>
@@ -118,7 +120,7 @@ export default async function ProfilePage({ params }) {
           <div className="pp-more">
             {more.map((x) => (
               <Link key={x.id} href={`/chica/${x.id}`} className="pp-mini">
-                <img src={x.cover || x.image} alt={x.name} loading="lazy" />
+                <Photo src={x.cover || x.image} alt={x.name} loading="lazy" />
                 <span>{x.country && flag(x.country)} {x.name}</span>
               </Link>
             ))}

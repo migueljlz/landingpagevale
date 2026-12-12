@@ -1,6 +1,6 @@
 import { currentAdmin } from "@/lib/auth";
 import { getProfiles, getClicks, storageStatus, getAdmins, getCreators, CREATOR_PLATFORMS } from "@/lib/store";
-import { telegramConfigured, getFolders } from "@/lib/telegramSync";
+import { telegramConfigured, getFolders, folderLabel } from "@/lib/telegramSync";
 import { getAdminStats } from "@/lib/stats";
 import LoginForm from "@/components/LoginForm";
 import AdminPanel from "@/components/AdminPanel";
@@ -21,7 +21,7 @@ export default async function AdminPage() {
     <AdminPanel
       initial={profiles.map((p) => ({ ...p, clicks: Number(clicks[p.id]) || 0 }))}
       storage={storageStatus()}
-      folders={folders}
+      folders={folders.map((f) => ({ ...f, shown: folderLabel(f) }))}
       admins={admins}
       me={me}
       tgReady={telegramConfigured()}

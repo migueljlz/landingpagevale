@@ -55,6 +55,18 @@ export default function FoldersPanel({ initialFolders, tgReady }) {
     }
   }
 
+  async function rename(f) {
+    const label = prompt("Nombre que verá el público (vacío = el automático):", f.shown || f.title);
+    if (label === null) return;
+    setError("");
+    try {
+      const { shown } = await post("/api/admin/folders", { slug: f.slug, label }, "PATCH");
+      setFolders((fs) => fs.map((x) => (x.slug === f.slug ? { ...x, shown } : x)));
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
   async function remove(f) {
     if (!confirm(`¿Quitar la carpeta "${f.title || f.slug}"? Sus canales que no estén en otra carpeta se ocultarán (no se borran).`)) return;
     const { folders: next } = await post("/api/admin/folders", { slug: f.slug }, "DELETE");
@@ -81,6 +93,7 @@ export default function FoldersPanel({ initialFolders, tgReady }) {
           <div key={f.slug} className="item" style={{ alignItems: "flex-start" }}>
             <div className="meta">
               <b>📁 {f.title || "Sin sincronizar"} {f.total ? <span style={{ color: "var(--muted)", fontWeight: 400, fontSize: 14 }}>· {f.total} canales</span> : null}</b>
+              {f.title && <small>El público ve: <b style={{ display: "inline", fontSize: "inherit", color: "var(--text)" }}>{f.shown || f.title}</b></small>}
               <small>{f.link}</small>
               <small style={{ whiteSpace: "normal", color: f.lastSync && !f.lastSync.ok ? "#ff8a8a" : undefined }}>
                 {busy === f.slug ? "⏳ Sincronizando… (1-2 min)" : summary(f.lastSync)}
@@ -88,6 +101,7 @@ export default function FoldersPanel({ initialFolders, tgReady }) {
             </div>
             <div className="btns">
               <button onClick={() => sync([f])} disabled={!!busy || !tgReady}>Sincronizar</button>
+              <button onClick={() => rename(f)} disabled={!!busy}>Renombrar</button>
               <button className="del" onClick={() => remove(f)} disabled={!!busy}>Quitar</button>
             </div>
           </div>

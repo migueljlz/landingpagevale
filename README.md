@@ -30,7 +30,7 @@ En Vercel abre tu proyecto → **Analytics** → **Enable** (Web Analytics, grat
 2. Reinicia `npm run dev`, entra a `/admin` y añade cada link `https://t.me/addlist/...` con **➕ Añadir carpeta** (puedes tener varias).
 3. En Vercel añade `TG_API_ID`, `TG_API_HASH`, `TG_SESSION` y `CRON_SECRET`. El cron de `vercel.json` corre cada día (15:00 UTC) y sincroniza la carpeta que lleva más tiempo sin actualizarse.
 
-Reglas: canal nuevo → se publica; canal que sigue → se actualizan miembros (nombre, descripción y foto solo si no los editaste a mano); canal que ya no está en ninguna carpeta → se oculta y reaparece si vuelve. La galería se ordena por seguidores y muestra al inicio la tarjeta “¿Las quieres a todas?” con los links de cada carpeta.
+Reglas: canal nuevo → se publica; canal que sigue → se actualizan miembros (nombre, descripción y foto solo si no los editaste a mano); canal que ya no está en ninguna carpeta → se oculta y reaparece si vuelve. La galería se ordena por seguidores y muestra al inicio la tarjeta “¿Las quieres a todas?” con los links de cada carpeta (en celular, después de las 4 primeras chicas). El nombre que ve el público se cambia con **Renombrar** en el panel de carpetas.
 
 ## Patreon y Fanvue
 En `/admin` → **🧡 Patreon** o **💚 Fanvue** pega uno o varios links (uno por línea; el texto que no sea link se ignora). Se leen solos el nombre, la descripción y la foto de la página pública de cada creadora, y aparecen en `/patreon` y `/fanvue`.
@@ -41,6 +41,7 @@ En `/admin` → **🧡 Patreon** o **💚 Fanvue** pega uno o varios links (uno 
 - Para añadir otra plataforma: un lector nuevo en `PLATFORMS` de `lib/creators.js` y su nombre en `CREATOR_PLATFORMS` de `lib/store.js`.
 
 ## Caché y buscadores
+- Las fotos se sirven en WebP y reducidas con el optimizador de Vercel (`components/Photo.js`, tamaños en `next.config.mjs`); si falla o se agota el cupo, se muestra la original.
 - La portada, `/patreon` y las fichas se guardan ya generadas 5 minutos; al guardar algo en el admin o sincronizar se refrescan al momento.
 - `/sitemap.xml` lista todas las fichas para Google. Para que use tu dominio propio, define `NEXT_PUBLIC_SITE_URL` (p. ej. `https://tudominio.com`).
 - "Tendencia aquí" cuenta los clics de los últimos 7 días (sin bots y uno por persona cada hora).
@@ -49,4 +50,5 @@ En `/admin` → **🧡 Patreon** o **💚 Fanvue** pega uno o varios links (uno 
 Arriba de `/admin` → **📊 Estadísticas**: visitas y visitantes únicos de hoy, ayer, últimos 7 días y semana anterior; clics por destino (Telegram, Patreon, Fanvue, carpetas); gráfica de 14 días; perfiles con más clics, fichas más vistas y clics en cada carpeta de «¿Las quieres a todas?».
 - Las visitas las cuenta el propio sitio (`/api/ping`), sin bots ni páginas del admin. Se guardan 16 días en Redis.
 - Los días se cuentan con la hora de México; para otra zona define `STATS_TZ` (p. ej. `America/Bogota`).
-- Vercel Analytics sigue activo para ver países, dispositivos y de dónde llegan las visitas.
+- **🌎 Tu público**: países, ciudades y teléfono/computadora de hoy, ayer y 7 días. Cada persona cuenta una vez por día; el lugar lo da Vercel según la IP (la IP no se guarda), en local sale "Sin identificar".
+- Vercel Analytics sigue activo para ver desde qué sitios llegan las visitas.

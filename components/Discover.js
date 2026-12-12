@@ -4,6 +4,7 @@ import { COUNTRIES, flag } from "@/lib/countries";
 import { compact } from "@/lib/format";
 import { IconTelegram, IconPatreon, IconFanvue, IconX, IconUsers } from "./Icons";
 import AgeGate from "./AgeGate";
+import Photo from "./Photo";
 
 const PLAT = {
   telegram: { label: "Telegram", Icon: IconTelegram, cta: "Ver perfil" },
@@ -36,6 +37,10 @@ function similarity(a, b) {
   return s;
 }
 
+// El avance se guarda en esta pestaña: al abrir una ficha y volver, se sigue en la misma tarjeta
+const SAVED = "mf_disc";
+const ids = (l) => l.map((p) => p.id);
+
 const open = (p) => {
   if (p.platform === "telegram") window.location.href = `/chica/${p.id}`;
   else window.open(`/go/${p.id}`, "_blank", "noopener");
@@ -54,11 +59,40 @@ export default function Discover({ items, siteName }) {
   const start = useRef(null);
   const moved = useRef(0);
 
-  // Baraja al abrir y al cambiar de plataforma (en el navegador, para que sea distinto cada vez)
-  useEffect(() => {
-    setQueue(shuffle(plat === "all" ? all : all.filter((p) => p.platform === plat)));
+  // Baraja (en el navegador, para que sea distinto cada vez)
+  function restart(k) {
+    setPlat(k);
+    setQueue(shuffle(k === "all" ? all : all.filter((p) => p.platform === k)));
     setHistory([]);
-  }, [all, plat]);
+  }
+
+  // Al abrir: sigue donde se quedó en esta pestaña o, si es la primera vez, baraja
+  useEffect(() => {
+    try {
+      const s = JSON.parse(sessionStorage.getItem(SAVED));
+      const byId = new Map(all.map((p) => [p.id, p]));
+      const back = (l) => l.map((id) => byId.get(id)).filter(Boolean);
+      const last = back(s.queue);
+      if (last.length && (s.plat === "all" || PLAT[s.plat])) {
+        setPlat(s.plat);
+        setQueue(last);
+        setLiked(back(s.liked));
+        setHistory(s.history.filter((h) => byId.has(h.id)).map((h) => ({ item: byId.get(h.id), dir: h.dir, queueBefore: back(h.before) })));
+        return;
+      }
+    } catch {}
+    restart("all");
+  }, [all]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!queue) return;
+    try {
+      sessionStorage.setItem(SAVED, JSON.stringify({
+        plat, queue: ids(queue), liked: ids(liked),
+        history: history.slice(-10).map((h) => ({ id: h.item.id, dir: h.dir, before: ids(h.queueBefore) })),
+      }));
+    } catch {}
+  }, [plat, queue, liked, history]);
 
   useEffect(() => {
     if (!toast) return;
@@ -82,8 +116,8 @@ export default function Discover({ items, siteName }) {
         const top = scored.slice(0, 6).filter((x) => x.s >= 1).map((x) => x.p);
         if (top.length) {
           setToast(`❤️ Te mostramos chicas parecidas a ${item.name}`);
-          const ids = new Set(top.map((p) => p.id));
-          next = [...shuffle(top), ...rest.filter((p) => !ids.has(p.id))];
+          const front = new Set(ids(top));
+          next = [...shuffle(top), ...rest.filter((p) => !front.has(p.id))];
         }
       }
       setHistory((h) => [...h.slice(-30), { item, dir, queueBefore: before }]);
@@ -157,7 +191,7 @@ export default function Discover({ items, siteName }) {
         {[["all", "Todas", all.length], ...Object.entries(PLAT).map(([k, v]) => [k, v.label, counts[k]])]
           .filter(([, , n]) => n > 0)
           .map(([k, l, n]) => (
-            <button key={k} className={`chip ${plat === k ? "on" : ""}`} onClick={() => setPlat(k)}>{l} <small>{n}</small></button>
+            <button key={k} className={`chip ${plat === k ? "on" : ""}`} onClick={() => k !== plat && restart(k)}>{l} <small>{n}</small></button>
           ))}
       </div>
 
@@ -179,12 +213,12 @@ export default function Discover({ items, siteName }) {
                 <p>Te gustaron {liked.length}:</p>
                 <div className="disc-liked">
                   {liked.map((p) => (
-                    <button key={p.id} onClick={() => open(p)} title={p.name}><img src={p.image} alt={p.name} /><span>{p.name}</span></button>
+                    <button key={p.id} onClick={() => open(p)} title={p.name}><Photo src={p.image} w={96} alt={p.name} /><span>{p.name}</span></button>
                   ))}
                 </div>
               </>
             )}
-            <button className="btn-primary" onClick={() => { setQueue(shuffle(plat === "all" ? all : all.filter((p) => p.platform === plat))); setHistory([]); }}>🔄 Volver a empezar</button>
+            <button className="btn-primary" onClick={() => restart(plat)}>🔄 Volver a empezar</button>
           </div>
         )}
         {toast && <div className="disc-toast">{toast}</div>}
@@ -209,7 +243,7 @@ function Card({ p, style, like = 0, nope = 0, back, ...handlers }) {
   const { label, Icon, cta } = PLAT[p.platform];
   return (
     <div className={`disc-card ${back ? "back" : ""}`} style={style} {...handlers}>
-      <img src={p.image} alt={p.name} draggable={false} />
+      <Photo src={p.image} w={640} alt={p.name} draggable={false} />
       {!back && (
         <>
           <span className="disc-stamp like" style={{ opacity: like }}>MÁS ASÍ</span>
