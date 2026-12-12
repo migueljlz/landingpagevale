@@ -4,6 +4,8 @@ import { notFound, redirect } from "next/navigation";
 import { getPublicProfiles, getAllProfilesCached, SITE_NAME } from "@/lib/publicData";
 import { hiddenReason } from "@/lib/visibility";
 import { duplicateGroups } from "@/lib/duplicates";
+import { recommend } from "@/lib/similar";
+import { dayKey } from "@/lib/store";
 import { recentMedia } from "@/lib/tgPreview";
 import { COUNTRIES, flag } from "@/lib/countries";
 import { compact, freq, activeToday, fmtHeight, lastPostText } from "@/lib/format";
@@ -48,12 +50,7 @@ export default async function ProfilePage({ params }) {
   }
 
   const media = await recentMedia(p.username);
-  const more = all
-    .filter((x) => x.id !== p.id)
-    .map((x) => ({ x, s: (x.country && x.country === p.country ? 2 : 0) + (x.tags || []).filter((t) => p.tags?.includes(t)).length }))
-    .sort((a, b) => b.s - a.s || (b.x.membersCount || 0) - (a.x.membersCount || 0))
-    .slice(0, 8)
-    .map(({ x }) => x);
+  const more = recommend(p, all, dayKey(Date.now()));
   const go = `/go/${p.id}`;
 
   return (

@@ -46,6 +46,14 @@ En `/admin` → **🧡 Patreon** o **💚 Fanvue** pega uno o varios links (uno 
 - `/sitemap.xml` lista todas las fichas para Google. Para que use tu dominio propio, define `NEXT_PUBLIC_SITE_URL` (p. ej. `https://tudominio.com`).
 - "Tendencia aquí" cuenta los clics de los últimos 7 días (sin bots y uno por persona cada hora).
 
+## Portada, recomendadas y búsqueda
+- Arriba de la portada sale la **Chica del día** y la fila **Activas hoy**; cambian solas cada día (`lib/daily.js`). Si hay menos de 4 activas, la fila se completa con otras y se llama **Para hoy**.
+- **También te pueden gustar** y Sorpréndeme comparan país, etiquetas, descripción y seguidores (`lib/similar.js`). Mientras más etiquetas y países pongas en el admin, más atinan.
+- El buscador ignora acentos y mayúsculas.
+
+## Seguridad del admin
+Tras 5 intentos de login en 15 minutos desde la misma conexión, se bloquea hasta que pase ese tiempo. Entrar bien reinicia la cuenta. No se guarda la IP, solo una huella que caduca sola.
+
 ## Estadísticas del admin
 Arriba de `/admin` → **📊 Estadísticas**: visitas y visitantes únicos de hoy, ayer, últimos 7 días y semana anterior; clics por destino (Telegram, Patreon, Fanvue, carpetas); gráfica de 14 días; perfiles con más clics, fichas más vistas y clics en cada carpeta de «¿Las quieres a todas?».
 - Las visitas las cuenta el propio sitio (`/api/ping`), sin bots ni páginas del admin. Se guardan 16 días en Redis.

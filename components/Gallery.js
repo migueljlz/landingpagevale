@@ -3,11 +3,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { COUNTRIES, flag } from "@/lib/countries";
 import {
   IconGallery, IconTrend, IconStar, IconSpark, IconSearch, IconEye, IconUsers,
-  IconCake, IconRuler, IconImages, IconDice, IconTelegram, IconPatreon, IconFanvue, IconX,
+  IconCrown, IconDice, IconTelegram, IconPatreon, IconFanvue, IconX,
 } from "./Icons";
 import AgeGate from "./AgeGate";
 import Photo from "./Photo";
-import { compact, freq, activeToday, fmtHeight } from "@/lib/format";
+import { compact, freq, activeToday } from "@/lib/format";
+import { norm } from "@/lib/text";
 
 const WEEK = 7 * 24 * 3600 * 1000;
 const isNew = (p) => Date.now() - new Date(p.createdAt).getTime() < WEEK;
@@ -42,7 +43,7 @@ const PAGE = 24;
 // Los filtros se guardan en la dirección (?vista=new&orden=active…): se pueden compartir y "atrás" los conserva
 const PARAMS = { view: ["vista", "all"], q: ["q", ""], sort: ["orden", "members"] };
 
-export default function Gallery({ profiles, folders = [], siteName, platform = "telegram", sections = [] }) {
+export default function Gallery({ profiles, folders = [], siteName, platform = "telegram", sections = [], daily = null }) {
   const isCreators = platform !== "telegram";
   const sorts = isCreators ? SORTS_CREATORS : SORTS;
   const menu = ["telegram", ...sections.filter((s) => SECTIONS[s])];
@@ -75,13 +76,13 @@ export default function Gallery({ profiles, folders = [], siteName, platform = "
   }, [ready, view, q, sort]);
 
   const list = useMemo(() => {
-    const term = q.trim().toLowerCase();
+    const terms = norm(q).split(/\s+/).filter(Boolean); // sin acentos y en cualquier orden
     let l = profiles.filter((p) => {
       if (view === "featured" && !p.featured) return false;
       if (view === "new" && !isNew(p)) return false;
-      if (term) {
-        const hay = [p.name, p.bio, COUNTRIES[p.country], ...(p.tags || [])].join(" ").toLowerCase();
-        if (!hay.includes(term)) return false;
+      if (terms.length) {
+        const hay = norm([p.name, p.bio, COUNTRIES[p.country], ...(p.tags || [])].join(" "));
+        if (!terms.every((t) => hay.includes(t))) return false;
       }
       return true;
     });
@@ -108,6 +109,9 @@ export default function Gallery({ profiles, folders = [], siteName, platform = "
   const platLabel = SECTIONS[platform]?.label;
   const title = isCreators ? (view === "all" ? platLabel : `${current.label} en ${platLabel}`) : current.label;
   const showJoin = folders.length > 0 && view === "all" && !q;
+  const byId = useMemo(() => new Map(profiles.map((p) => [p.id, p])), [profiles]);
+  const star = view === "all" && !q && daily ? byId.get(daily.star) : null;
+  const suggestions = list.length ? [] : [...profiles].sort((a, b) => sorts[0].key(b) - sorts[0].key(a)).slice(0, 6);
 
   return (
     <div className="shell">
@@ -152,6 +156,16 @@ export default function Gallery({ profiles, folders = [], siteName, platform = "
           </label>
         </header>
 
+        {star && (
+          <section className="daily" aria-label={daily.title}>
+            <h2>{daily.title}</h2>
+            <div className="strip">
+              <Mini p={star} star />
+              {daily.ids.map((id) => byId.get(id)).filter(Boolean).map((p) => <Mini key={p.id} p={p} />)}
+            </div>
+          </section>
+        )}
+
         <div className="sorts" role="tablist" aria-label="Ordenar">
           <span className="sorts-label">Ordenar:</span>
           {sorts.map((x) => (
@@ -167,16 +181,29 @@ export default function Gallery({ profiles, folders = [], siteName, platform = "
         </div>
 
         {list.length === 0 ? (
-          <div className="empty">
-            No encontramos chicas con esa búsqueda.
-          </div>
+          <>
+            <div className="empty">
+              <p>{q.trim() ? <>No encontramos chicas con «{q.trim()}»{view !== "all" && ` en ${current.label}`}.</> : "Todavía no hay chicas en esta sección."}</p>
+              <div className="empty-actions">
+                {q.trim() && <button className="btn-primary" onClick={() => setQ("")}>Borrar búsqueda</button>}
+                {view !== "all" && <button className={q.trim() ? "btn-ghost" : "btn-primary"} onClick={() => setView("all")}>{q.trim() ? "Buscar en todas" : "Ver todas"}</button>}
+                <a className="btn-ghost" href="/descubre"><IconDice width={18} height={18} /> Sorpréndeme</a>
+              </div>
+            </div>
+            {suggestions.length > 0 && (
+              <section className="daily">
+                <h2>Quizá te gusten</h2>
+                <div className="strip">{suggestions.map((p) => <Mini key={p.id} p={p} platform={platform} />)}</div>
+              </section>
+            )}
+          </>
         ) : (
           <div className="grid">
             {showJoin && <JoinCard folders={folders} total={profiles.length} />}
             {list.slice(0, limit).map((p, i) => (
               isCreators
                 ? <CreatorCard key={p.id} p={p} platform={platform} eager={i < 4} rank={sort !== "members" ? i + 1 : 0} />
-                : <Card key={p.id} p={p} eager={i < 4} rank={sort !== "members" ? i + 1 : 0} />
+                : <Card key={p.id} p={p} sort={sort} eager={i < 4} rank={sort !== "members" ? i + 1 : 0} />
             ))}
           </div>
         )}
@@ -200,7 +227,27 @@ export default function Gallery({ profiles, folders = [], siteName, platform = "
   );
 }
 
-function Card({ p, rank, eager }) {
+// Tarjeta pequeña de las filas que se deslizan
+function Mini({ p, star, platform = "telegram" }) {
+  const link = platform === "telegram" ? { href: `/chica/${p.id}` } : { href: `/go/${p.id}`, target: "_blank", rel: "noopener noreferrer" };
+  return (
+    <a className={`mini ${star ? "star-day" : ""}`} {...link}>
+      <Photo src={p.cover || p.image} alt="" />
+      {star ? <em><IconCrown width={13} height={13} /> Chica del día</em> : activeToday(p) && <i title="Activa hoy" />}
+      <span>{p.name}</span>
+    </a>
+  );
+}
+
+// Un solo dato por tarjeta: los seguidores o, si se ordenó por otra cosa, ese dato
+function CardStat({ p, sort }) {
+  if (sort === "active" && p.postsPerDay > 0) return <span className="card-stat" title="Frecuencia de posts"><IconTrend width={13} height={13} /> {freq(p.postsPerDay)}</span>;
+  if (sort === "views" && p.avgViews > 0) return <span className="card-stat" title="Vistas promedio por post"><IconEye width={13} height={13} /> {compact(p.avgViews)}</span>;
+  if (p.membersCount > 0) return <span className="card-stat" title="Seguidores"><IconUsers width={13} height={13} /> {compact(p.membersCount)}</span>;
+  return null;
+}
+
+function Card({ p, rank, eager, sort }) {
   return (
     <div className={`card ${p.featured ? "featured" : ""} ${p.cover ? "has-cover" : ""}`}>
       {/* Toda la tarjeta abre la ficha; el botón azul va directo a Telegram */}
@@ -215,19 +262,12 @@ function Card({ p, rank, eager }) {
           {isNew(p) && <span className="badge new">NUEVA</span>}
           {activeToday(p) && <span className="badge today">● Activa hoy</span>}
         </div>
+        <CardStat p={p} sort={sort} />
       </div>
 
       <div className="info">
-        <h3>{p.cover && <Photo className="avatar" src={p.image} w={96} />}{p.name} {p.featured && <IconStar className="star" width={16} height={16} />}</h3>
+        <h3>{p.cover && <Photo className="avatar" src={p.image} w={96} />}<span>{p.name}</span> {p.featured && <IconStar className="star" width={16} height={16} />}</h3>
         {p.bio && <p className="bio">{p.bio}</p>}
-        <div className="stats">
-          {p.age && <span><IconCake width={15} height={15} /> {p.age}</span>}
-          {p.heightCm && <span><IconRuler width={15} height={15} /> {fmtHeight(p.heightCm)}</span>}
-          {p.members && <span><IconUsers width={15} height={15} /> {p.members}</span>}
-          {p.photos > 0 && <span><IconImages width={15} height={15} /> {p.photos}</span>}
-          {p.postsPerDay > 0 && <span title="Frecuencia de posts"><IconTrend width={15} height={15} /> {freq(p.postsPerDay)}</span>}
-          {p.avgViews > 0 && <span title="Vistas promedio por post"><IconEye width={15} height={15} /> {compact(p.avgViews)}</span>}
-        </div>
         {p.tags?.length > 0 && <div className="tags">{p.tags.slice(0, 4).map((t) => <span key={t}>#{t}</span>)}</div>}
         <a className="tg-btn" href={`/go/${p.id}`} target="_blank" rel="noopener noreferrer"><IconTelegram width={18} height={18} /> <span className="long">Ver canal de Telegram</span><span className="short">Ver canal</span></a>
       </div>
@@ -250,7 +290,7 @@ function CreatorCard({ p, rank, platform, eager }) {
         </div>
       </div>
       <div className="info">
-        <h3>{p.name} {p.featured && <IconStar className="star" width={16} height={16} />}</h3>
+        <h3><span>{p.name}</span> {p.featured && <IconStar className="star" width={16} height={16} />}</h3>
         {(p.tagline || p.bio) && <p className="bio">{p.tagline || p.bio}</p>}
         {p.tags?.length > 0 && <div className="tags">{p.tags.slice(0, 4).map((t) => <span key={t}>#{t}</span>)}</div>}
         <a className={`tg-btn ${btn}`} href={go} target="_blank" rel="noopener noreferrer"><Icon width={18} height={18} /> <span className="long">Ver su {label}</span><span className="short">{label}</span></a>

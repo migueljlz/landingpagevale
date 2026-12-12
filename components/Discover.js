@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { COUNTRIES, flag } from "@/lib/countries";
 import { compact } from "@/lib/format";
+import { comparable, similarity } from "@/lib/similar";
 import { IconTelegram, IconPatreon, IconFanvue, IconX, IconUsers } from "./Icons";
 import AgeGate from "./AgeGate";
 import Photo from "./Photo";
@@ -12,7 +13,6 @@ const PLAT = {
   fanvue: { label: "Fanvue", Icon: IconFanvue, cta: "Ver su Fanvue" },
 };
 const SWIPE = 110; // px para que cuente como deslizar
-const STOP = new Set("para como esta este estas todo todos todas sobre desde donde quien porque cuando aqui mucho muchas muchos solo with your this that from have more just about here what will contenido exclusivo exclusive content".split(" "));
 
 const shuffle = (arr) => {
   const a = [...arr];
@@ -22,20 +22,6 @@ const shuffle = (arr) => {
   }
   return a;
 };
-const words = (t) => new Set(String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").match(/[a-z]{5,}/g)?.filter((w) => !STOP.has(w)) || []);
-
-// Qué tan parecidas son dos chicas: país, etiquetas, palabras de la descripción, plataforma y tamaño de audiencia
-function similarity(a, b) {
-  let s = 0;
-  if (a.country && a.country === b.country) s += 3;
-  s += 2 * a.tags.filter((t) => b.tags.includes(t)).length;
-  let common = 0;
-  for (const w of a.words) if (b.words.has(w)) common++;
-  s += Math.min(common, 3);
-  if (a.platform === b.platform) s += 1;
-  if (a.members && b.members) s += Math.max(0, 1 - Math.abs(Math.log10(a.members) - Math.log10(b.members)) / 2);
-  return s;
-}
 
 // El avance se guarda en esta pestaña: al abrir una ficha y volver, se sigue en la misma tarjeta
 const SAVED = "mf_disc";
@@ -47,7 +33,7 @@ const open = (p) => {
 };
 
 export default function Discover({ items, siteName }) {
-  const all = useMemo(() => items.map((p) => ({ ...p, words: words(`${p.bio} ${p.name}`) })), [items]);
+  const all = useMemo(() => items.map((p) => ({ ...p, ...comparable(p, p.platform) })), [items]);
   const counts = useMemo(() => Object.fromEntries(Object.keys(PLAT).map((k) => [k, all.filter((p) => p.platform === k).length])), [all]);
   const [plat, setPlat] = useState("all");
   const [queue, setQueue] = useState(null); // por ver (la primera es la de arriba)
