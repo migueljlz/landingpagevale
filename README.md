@@ -1,4 +1,4 @@
-# Muse Club ❤️ — Galería de chicas IA
+# El Club de Valeria ❤️ — Galería de chicas IA
 
 ## Local
 ```

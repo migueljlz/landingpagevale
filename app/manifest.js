@@ -1,4 +1,5 @@
 import { SITE_NAME } from "@/lib/publicData";
+import { SHORT_NAME } from "@/lib/site";
 
 const name = SITE_NAME.replace("❤️", "").trim();
 
@@ -6,8 +7,8 @@ const name = SITE_NAME.replace("❤️", "").trim();
 export default function manifest() {
   return {
     name,
-    short_name: name,
-    description: "Galería de chicas IA",
+    short_name: SHORT_NAME,
+    description: "Las amigas de Valeria, en un solo lugar",
     lang: "es",
     start_url: "/",
     display: "standalone",

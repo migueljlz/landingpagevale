@@ -38,7 +38,7 @@ a { color: inherit; text-decoration: none; }
 }
 .logo { display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 700; padding: 0 10px 26px; letter-spacing: -0.3px; }
 .logo-mark {
-  width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 18px;
+  width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; font-size: 18px;
   background: linear-gradient(135deg, var(--accent), #8b5cf6); box-shadow: 0 0 24px rgba(255, 79, 139, 0.45);
 }
 .logo-heart { font-size: 18px; }
@@ -343,7 +343,7 @@ a { color: inherit; text-decoration: none; }
 /* ---------- ficha de cada chica ---------- */
 .profile-page { max-width: 1100px; margin: 0 auto; padding: 18px 20px 110px; }
 .pp-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
-.pp-back { color: var(--muted); font-weight: 600; padding: 8px 14px; border: 1px solid var(--line-2); border-radius: 20px; background: var(--panel); }
+.pp-back { white-space: nowrap; flex-shrink: 0; color: var(--muted); font-weight: 600; padding: 8px 14px; border: 1px solid var(--line-2); border-radius: 20px; background: var(--panel); }
 .pp-back:hover { color: var(--text); }
 .pp-logo { font-weight: 800; font-size: 20px; }
 .pp-hero { display: grid; grid-template-columns: minmax(0, 420px) 1fr; gap: 32px; align-items: start; }
@@ -466,7 +466,7 @@ a { color: inherit; text-decoration: none; }
 /* ---------- Descubre: tarjetas para deslizar ---------- */
 .disc { max-width: 480px; margin: 0 auto; padding: 14px 16px 24px; min-height: 100dvh; display: flex; flex-direction: column; }
 .disc-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
-.disc-logo { font-size: 17px; }
+.disc-logo { font-size: 17px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .disc-count { color: var(--muted); font-size: 13px; font-weight: 600; min-width: 60px; text-align: right; }
 .disc-filters { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }
 .disc-filters .chip small { opacity: .7; margin-left: 2px; }
@@ -514,6 +514,8 @@ a { color: inherit; text-decoration: none; }
 }
 @media (max-width: 600px) {
   .disc { padding: 10px 12px 16px; }
+  .disc-logo { font-size: 14.5px; }
+  .disc-count { min-width: 0; white-space: nowrap; }
   .disc-stage { min-height: 0; }
   .disc-info h2 { font-size: 24px; }
 }
