@@ -90,7 +90,7 @@ export default function FoldersPanel({ initialFolders, tgReady }) {
         )}
       </div>
       <p style={{ color: "var(--muted)", fontSize: 14, marginBottom: 14 }}>
-        Cada día se actualiza sola la carpeta más antigua. Los canales nuevos se publican; los que ya no estén en ninguna carpeta se eliminan con sus imágenes.
+        Todas se actualizan solas cada día a partir de las 12 pm (hora CDMX). Los canales nuevos se publican; los que ya no estén en ninguna carpeta se eliminan con sus imágenes.
         Los links aparecen en la tarjeta “Únete a todas” de la galería.
       </p>
       {!tgReady && <div className="warn">⚠️ Falta iniciar sesión en Telegram: ejecuta <code>npm run tg:login</code> y reinicia el servidor.</div>}
