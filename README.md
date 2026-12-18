@@ -60,7 +60,8 @@ En `/admin` → **🧡 Patreon** o **💚 Fanvue** pega uno o varios links (uno 
 Tras 5 intentos de login en 15 minutos desde la misma conexión, se bloquea hasta que pase ese tiempo. Entrar bien reinicia la cuenta. No se guarda la IP, solo una huella que caduca sola.
 
 ## Estadísticas del admin
-Arriba de `/admin` → **📊 Estadísticas**: visitas y visitantes únicos de hoy, ayer, últimos 7 días y semana anterior; clics por destino (Telegram, Patreon, Fanvue, carpetas); gráfica de 14 días; perfiles con más clics, fichas más vistas y clics en cada carpeta de «¿Las quieres a todas?».
+`/admin` está dividido en pestañas. En **📊 Resumen**: visitas, personas, nuevos seguidores y clics de hoy, ayer o 7 días (comparados con el periodo anterior), gráfica de 14 días, podio y perfiles con más clics, destinos (Telegram, Patreon, Fanvue, carpetas) y fichas más vistas. Los clics de cada carpeta de «¿Las quieres a todas?» están en **📲 Carpetas**.
+- **Nuevos seguidores** son los toques al botón de Telegram de los perfiles; Telegram no informa quién se queda en el canal.
 - Las visitas las cuenta el propio sitio (`/api/ping`), sin bots ni páginas del admin. Se guardan 16 días en Redis.
 - Los días se cuentan con la hora de México; para otra zona define `STATS_TZ` (p. ej. `America/Bogota`).
 - **🌎 Tu público**: países, ciudades y teléfono/computadora de hoy, ayer y 7 días. Cada persona cuenta una vez por día; el lugar lo da Vercel según la IP (la IP no se guarda), en local sale "Sin identificar".

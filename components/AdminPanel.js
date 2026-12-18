@@ -1,10 +1,11 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { COUNTRIES, flag } from "@/lib/countries";
 import FoldersPanel from "./FoldersPanel";
 import AdminsPanel from "./AdminsPanel";
 import CreatorsPanel from "./CreatorsPanel";
-import AdminStats from "./AdminStats";
+import { Overview, Audience, FolderStats } from "./AdminStats";
+import { num } from "./AdminCharts";
 import { compress } from "./compress";
 import { isInactive, daysSince, INACTIVE_DAYS, hiddenReason } from "@/lib/visibility";
 import { duplicateGroups } from "@/lib/duplicates";
@@ -15,7 +16,29 @@ const EMPTY = {
   members: "", photos: "", cover: "", access: "free", featured: false, hidden: false,
 };
 
+const TABS = [
+  ["resumen", "📊 Resumen"], ["publico", "🌎 Público"], ["perfiles", "💃 Perfiles"], ["carpetas", "📲 Carpetas"],
+  ["plataformas", "🔗 Patreon y Fanvue"], ["revisar", "🔎 Revisar"], ["equipo", "👥 Equipo"],
+];
+
 export default function AdminPanel({ initial, storage, folders = [], tgReady, admins = [], me, creators = {}, stats }) {
+  // La pestaña va en la dirección (#perfiles) para volver a ella al recargar
+  const [tab, setTab] = useState("resumen");
+  useEffect(() => {
+    const h = location.hash.slice(1);
+    if (TABS.some(([k]) => k === h)) setTab(h);
+  }, []);
+  // En celular, la pestaña elegida queda a la vista
+  const tabs = useRef(null);
+  useEffect(() => {
+    const on = tabs.current.querySelector(".on");
+    tabs.current.scrollTo({ left: on.offsetLeft - (tabs.current.clientWidth - on.offsetWidth) / 2 });
+  }, [tab]);
+  function go(k) {
+    setTab(k);
+    history.replaceState(null, "", `#${k}`);
+    window.scrollTo({ top: 0 });
+  }
 
   const [profiles, setProfiles] = useState(initial);
   const [form, setForm] = useState(EMPTY);
@@ -92,18 +115,33 @@ export default function AdminPanel({ initial, storage, folders = [], tgReady, ad
   const dupIds = new Set(dupGroups.flatMap((g) => g.others.map((o) => o.id)));
   const notDup = profiles.filter((p) => p.notDuplicate);
   const shownList = listQ ? profiles.filter((p) => p.name.toLowerCase().includes(listQ.toLowerCase())) : profiles;
-  const totalClicks = profiles.reduce((s, p) => s + p.clicks, 0);
+  const review = dupGroups.length + inactive.length;
+  const broken = Object.values(creators).flat().filter((c) => c.status?.state === "broken").length;
+  const totalFollowers = profiles.reduce((s, p) => s + p.clicks, 0); // clics al botón de Telegram
   const top = [...profiles].sort((a, b) => b.clicks - a.clicks)[0];
 
   return (
     <div className="admin-wrap">
-      <div className="admin-head">
-        <div><h1>Panel admin ❤️</h1><small style={{ color: "var(--muted)" }}>{me.isSuper ? "👑" : "👤"} {me.username}{me.isSuper ? " · súper admin" : ""}</small></div>
+      <header className="admin-hero">
+        <div>
+          <h1>Hola, {me.username} {me.isSuper ? "👑" : "❤️"}</h1>
+          <p><b>{num(profiles.length)}</b> perfiles · <b>{num(totalFollowers)}</b> nuevos seguidores desde siempre{top?.clicks ? <> · la más popular: <b>{top.name}</b></> : null}</p>
+        </div>
         <div className="actions">
           <a className="btn-ghost" href="/" target="_blank">Ver sitio ↗</a>
           <button className="btn-ghost" onClick={logout}>Cerrar sesión</button>
         </div>
-      </div>
+      </header>
+
+      <nav ref={tabs} className="admin-tabs" aria-label="Secciones del panel">
+        {TABS.map(([k, l]) => (
+          <button key={k} type="button" className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined} onClick={() => go(k)}>
+            {l}
+            {k === "revisar" && review > 0 && <small>{review}</small>}
+            {k === "plataformas" && broken > 0 && <small className="alert" title="Links que no funcionan">⚠️ {broken}</small>}
+          </button>
+        ))}
+      </nav>
 
       {storage.problem && (
         <div className="warn">
@@ -116,18 +154,27 @@ export default function AdminPanel({ initial, storage, folders = [], tgReady, ad
         </div>
       )}
 
-      <div className="stat-row">
-        <div className="stat"><b>{profiles.length}</b><span>Perfiles</span></div>
-        <div className="stat"><b>{totalClicks}</b><span>Clics a Telegram</span></div>
-        <div className="stat"><b style={{ fontSize: 18, paddingTop: 6 }}>{top && top.clicks ? `${top.name} (${top.clicks})` : "—"}</b><span>Más popular</span></div>
-      </div>
+      {/* Las pestañas ocultas siguen montadas para no perder lo que se esté escribiendo */}
+      <View id="resumen" tab={tab}>
+        {stats ? <Overview s={stats} totalFollowers={totalFollowers} /> : <div className="warn">No se pudieron cargar las estadísticas. Recarga la página para intentarlo otra vez.</div>}
+      </View>
+      <View id="publico" tab={tab}>
+        {stats ? <Audience audience={stats.audience} /> : <div className="warn">No se pudieron cargar las estadísticas. Recarga la página para intentarlo otra vez.</div>}
+      </View>
+      <View id="carpetas" tab={tab}>
+        {stats && <FolderStats folders={stats.folders} />}
+        <FoldersPanel initialFolders={folders} tgReady={tgReady} />
+      </View>
+      <View id="plataformas" tab={tab}>
+        <CreatorsPanel platform="patreon" initial={creators.patreon || []} />
+        <CreatorsPanel platform="fanvue" initial={creators.fanvue || []} />
+      </View>
+      <View id="equipo" tab={tab}>
+        <AdminsPanel initialAdmins={admins} me={me.username} />
+      </View>
 
-      {stats && <AdminStats s={stats} />}
-      <FoldersPanel initialFolders={folders} tgReady={tgReady} />
-      <CreatorsPanel platform="patreon" initial={creators.patreon || []} />
-      <CreatorsPanel platform="fanvue" initial={creators.fanvue || []} />
-      <AdminsPanel initialAdmins={admins} me={me.username} />
-
+      <View id="revisar" tab={tab}>
+      {review === 0 && notDup.length === 0 && <div className="panel"><p className="stats-empty">✅ Todo en orden: no hay duplicados ni canales inactivos.</p></div>}
       {(dupGroups.length > 0 || notDup.length > 0) && (
         <div className="panel" style={{ marginBottom: 22 }}>
           <h2 style={{ fontSize: 19, marginBottom: 6 }}>👯 Posibles duplicados ({dupGroups.length})</h2>
@@ -203,6 +250,9 @@ export default function AdminPanel({ initial, storage, folders = [], tgReady, ad
         </div>
       )}
 
+      </View>
+
+      <View id="perfiles" tab={tab}>
       <div className="admin-grid">
         <form className="panel" onSubmit={save}>
           <h2 style={{ fontSize: 19, marginBottom: 14 }}>{editing ? "✏️ Editar perfil" : "➕ Nuevo perfil"}</h2>
@@ -299,8 +349,13 @@ export default function AdminPanel({ initial, storage, folders = [], tgReady, ad
           </div>
         </div>
       </div>
+      </View>
     </div>
   );
+}
+
+function View({ id, tab, children }) {
+  return <section className="admin-view" hidden={tab !== id}>{children}</section>;
 }
 
 function Dropzone({ label, hint, value, busy, onFile, onClear }) {

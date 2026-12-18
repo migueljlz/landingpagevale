@@ -4,6 +4,7 @@ import { telegramConfigured, getFolders, folderLabel } from "@/lib/telegramSync"
 import { getAdminStats } from "@/lib/stats";
 import LoginForm from "@/components/LoginForm";
 import AdminPanel from "@/components/AdminPanel";
+import "./admin.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Admin", robots: { index: false, follow: false } };
