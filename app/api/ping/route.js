@@ -1,4 +1,4 @@
-import { addVisit } from "@/lib/store";
+import { addVisit, CREATOR_PLATFORMS } from "@/lib/store";
 import { BOT, deviceOf, placeOf } from "@/lib/audience";
 
 // Cuenta una visita a una página pública (lo envía components/VisitPing.js al abrir cada página)
@@ -9,7 +9,7 @@ export async function POST(req) {
   if (typeof vid !== "string" || !/^[\w-]{8,40}$/.test(vid)) return new Response(null, { status: 204 });
   const page =
     path === "/" ? "home"
-    : ["/patreon", "/fanvue", "/descubre"].includes(path) ? path.slice(1)
+    : ["descubre", ...CREATOR_PLATFORMS].some((s) => path === `/${s}`) ? path.slice(1)
     : /^\/chica\/[\w-]{1,40}$/.test(path || "") ? `chica:${path.split("/")[2]}`
     : null;
   if (page) await addVisit(page, vid, { device: deviceOf(ua, touch === true), ...placeOf(req.headers) }).catch(() => {});

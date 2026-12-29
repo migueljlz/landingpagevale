@@ -40,3 +40,11 @@ export function IconFanvue(props) {
     </svg>
   );
 }
+export function IconTiktok(props) {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" {...props}>
+      <path d="M16.2 2h-3.5v13.4a2.6 2.6 0 1 1-2.6-2.6c.3 0 .5 0 .8.1V9.3a6.2 6.2 0 1 0 5.3 6.1V8.7a7.8 7.8 0 0 0 4.3 1.3V6.5a4.4 4.4 0 0 1-4.3-4.5z" />
+    </svg>
+  );
+}
+export const IconInstagram = I(<><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17" cy="7" r="1" fill="currentColor" stroke="none" /></>);

@@ -7,6 +7,8 @@ const KIND = {
   telegram: { label: "Telegram", color: "#1f9bdb" },
   patreon: { label: "Patreon", color: "#ff5c45" },
   fanvue: { label: "Fanvue", color: "#17ab78" },
+  instagram: { label: "Instagram", color: "#c24fd0" },
+  tiktok: { label: "TikTok", color: "#0fa3a3" },
   folder: { label: "Carpetas", color: "#c98a12" },
 };
 const KINDS = Object.entries(KIND);
@@ -17,7 +19,7 @@ const METRICS = {
   views: { label: "Visitas", icon: "👀", color: "#ff4f8b", hint: "Páginas vistas, sin bots ni admin", day: (d) => d.views, of: (p) => p.views },
   visitors: { label: "Personas", icon: "🙋", color: "#9b7bf5", hint: "Visitantes únicos", day: (d) => d.visitors, of: (p) => p.visitors },
   followers: { label: "Nuevos seguidores", icon: "💙", color: "#1f9bdb", hint: "Personas que tocaron el botón para ir al canal de Telegram", day: (d) => d.clicks.telegram, of: (p) => p.byKind.telegram },
-  clicks: { label: "Clics en total", icon: "👆", color: "#a3b1d1", hint: "Telegram, Patreon, Fanvue y carpetas", day: (d) => allClicks(d.clicks), of: (p) => p.clicks },
+  clicks: { label: "Clics en total", icon: "👆", color: "#a3b1d1", hint: "Telegram, Patreon, Fanvue, TikTok, Instagram y carpetas", day: (d) => allClicks(d.clicks), of: (p) => p.clicks },
 };
 const PERIODS = [["today", "Hoy"], ["yesterday", "Ayer"], ["week", "7 días"]];
 const BEFORE = { today: "ayer completo", yesterday: "un día antes", week: "semana anterior" };

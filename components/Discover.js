@@ -3,15 +3,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { COUNTRIES, flag } from "@/lib/countries";
 import { compact } from "@/lib/format";
 import { comparable, similarity } from "@/lib/similar";
-import { IconTelegram, IconPatreon, IconFanvue, IconX, IconUsers } from "./Icons";
+import { IconTelegram, IconPatreon, IconFanvue, IconTiktok, IconInstagram, IconX, IconUsers } from "./Icons";
 import AgeGate from "./AgeGate";
 import Photo from "./Photo";
 import { calm } from "./motion";
 
 const PLAT = {
   telegram: { label: "Telegram", Icon: IconTelegram, cta: "Ver perfil" },
-  patreon: { label: "Patreon", Icon: IconPatreon, cta: "Ver su Patreon" },
-  fanvue: { label: "Fanvue", Icon: IconFanvue, cta: "Ver su Fanvue" },
+  patreon: { label: "Patreon", Icon: IconPatreon, cta: "Ver su Patreon", btn: "pt-btn" },
+  fanvue: { label: "Fanvue", Icon: IconFanvue, cta: "Ver su Fanvue", btn: "fv-btn" },
+  tiktok: { label: "TikTok", Icon: IconTiktok, cta: "Ver su TikTok", btn: "tk-btn" },
+  instagram: { label: "Instagram", Icon: IconInstagram, cta: "Ver su Instagram", btn: "ig-btn" },
 };
 const SWIPE = 110; // px para que cuente como deslizar
 
@@ -252,7 +254,7 @@ export default function Discover({ items, siteName }) {
 }
 
 function Card({ p, style, like = 0, nope = 0, back, ...handlers }) {
-  const { label, Icon, cta } = PLAT[p.platform];
+  const { label, Icon, cta, btn = "" } = PLAT[p.platform];
   return (
     <div className={`disc-card ${back ? "back" : ""}`} data-chica={!back && p.platform === "telegram" ? p.id : undefined} style={style} {...handlers}>
       <Photo src={p.image} w={640} alt={p.name} draggable={false} />
@@ -269,7 +271,7 @@ function Card({ p, style, like = 0, nope = 0, back, ...handlers }) {
             <h2>{p.name}</h2>
             {p.bio && <p>{p.bio}</p>}
             {p.tags.length > 0 && <div className="tags">{p.tags.slice(0, 4).map((t) => <span key={t}>#{t}</span>)}</div>}
-            <a className={`tg-btn ${p.platform === "patreon" ? "pt-btn" : p.platform === "fanvue" ? "fv-btn" : ""}`}
+            <a className={`tg-btn ${btn}`}
               href={p.platform === "telegram" ? `/chica/${p.id}` : `/go/${p.id}`}
               {...(p.platform === "telegram" ? {} : { target: "_blank", rel: "noopener noreferrer" })}>
               <Icon width={18} height={18} /> {cta}

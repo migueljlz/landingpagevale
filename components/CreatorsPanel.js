@@ -21,11 +21,14 @@ const fmt = (d) => (d ? new Date(d).toLocaleString("es") : "nunca");
 const INFO = {
   patreon: { label: "Patreon", emoji: "🧡", example: "https://www.patreon.com/nombre" },
   fanvue: { label: "Fanvue", emoji: "💚", example: "https://www.fanvue.com/nombre (lo que va después de ? se quita solo)" },
+  tiktok: { label: "TikTok", emoji: "🎵", example: "https://www.tiktok.com/@usuario\n@usuario" },
+  // manual: la plataforma no deja leer sus páginas; el nombre va en la lista y la foto se sube aquí
+  instagram: { label: "Instagram", emoji: "📸", example: "https://www.instagram.com/usuario | Nombre\n@usuario | Nombre", manual: true },
 };
 
-// Panel de una plataforma de creadoras (Patreon, Fanvue): añadir links, revisar, editar, ocultar y borrar
+// Panel de una plataforma de creadoras (Patreon, Fanvue, TikTok, Instagram): añadir links, revisar, editar, ocultar y borrar
 export default function CreatorsPanel({ platform, initial }) {
-  const { label, emoji, example } = INFO[platform];
+  const { label, emoji, example, manual } = INFO[platform];
   const api = `/api/admin/creators/${platform}`;
   const [list, setList] = useState(initial);
   const [links, setLinks] = useState("");
@@ -67,7 +70,9 @@ export default function CreatorsPanel({ platform, initial }) {
       setLinks("");
       if (skipped.length) setError(`No se añadieron: ${skipped.join(", ")}`);
       setBusy(null);
-      if (added.length) await check(added);
+      if (!added.length) return;
+      if (manual) setMsg(`✅ ${added.length} en la lista. Sube la foto de cada una con 📷 para que aparezca en el sitio.`);
+      else await check(added);
     } catch (e) {
       setError(e.message);
       setBusy(null);
@@ -77,6 +82,13 @@ export default function CreatorsPanel({ platform, initial }) {
   async function save(p) {
     setError("");
     try { put(await call(`${api}/${p.id}`, "PUT", p)); return true; } catch (e) { setError(e.message); return false; }
+  }
+
+  async function photo(p, file) {
+    if (!file?.type.startsWith("image/")) return;
+    setBusy(p.id); setError("");
+    try { await save({ ...p, image: await uploadImage(file) }); } catch (e) { setError(e.message); }
+    setBusy(null);
   }
 
   async function remove(p) {
@@ -91,12 +103,14 @@ export default function CreatorsPanel({ platform, initial }) {
     <div className="panel" style={{ marginBottom: 22 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 6 }}>
         <h2 style={{ fontSize: 19 }}>{emoji} {label} ({list.length})</h2>
-        {list.length > 0 && (
+        {!manual && list.length > 0 && (
           <button className="btn-ghost" onClick={() => check(list)} disabled={!!busy}>🔄 Revisar todos</button>
         )}
       </div>
       <p style={{ color: "var(--muted)", fontSize: 14, marginBottom: 14 }}>
-        Pega links de {label} y se cargan solos la foto, el nombre y la descripción. Cada día se revisan de nuevo; lo que edites a mano se respeta.
+        {manual
+          ? `Pega tu lista: un link o @usuario por línea y, si quieres, el nombre al lado. ${label} no deja leer sus perfiles, así que la foto se sube aquí con 📷; sin foto no se muestran. `
+          : `Pega links de ${label} y se cargan solos la foto, el nombre y la descripción. Cada día se revisan de nuevo; lo que edites a mano se respeta. `}
         Se muestran en <a href={`/${platform}`} target="_blank" style={{ textDecoration: "underline" }}>/{platform}</a>.
       </p>
 
@@ -140,16 +154,22 @@ export default function CreatorsPanel({ platform, initial }) {
                   </b>
                   <small><a href={p.url} target="_blank" rel="noopener noreferrer">{p.url}</a></small>
                   <small>
-                    👁 {p.clicks} clics · revisado {fmt(p.status?.checkedAt)}
+                    👁 {p.clicks} clics{!manual && ` · revisado ${fmt(p.status?.checkedAt)}`}
                     {p.status?.state === "error" && ` · ${p.status.error}`}
-                    {busy === p.id && " · ⏳ leyendo…"}
+                    {busy === p.id && (manual ? " · ⏳ subiendo…" : " · ⏳ leyendo…")}
                   </small>
                 </div>
                 <div className="btns">
+                  {!p.image && p.name && (
+                    <label>
+                      📷 Subir foto
+                      <input type="file" accept="image/*" hidden disabled={!!busy} onChange={(e) => photo(p, e.target.files[0])} />
+                    </label>
+                  )}
                   <button onClick={() => save({ ...p, featured: !p.featured })} title="Destacar">{p.featured ? "★" : "☆"}</button>
                   <button onClick={() => save({ ...p, hidden: !p.hidden })} title="Ocultar/mostrar">{p.hidden ? "🙈" : "👁"}</button>
                   <button onClick={() => setEditing(editing === p.id ? null : p.id)}>Editar</button>
-                  <button onClick={() => check([p])} disabled={!!busy} title="Volver a leer su página">🔄</button>
+                  {!manual && <button onClick={() => check([p])} disabled={!!busy} title="Volver a leer su página">🔄</button>}
                   <button className="del" onClick={() => remove(p)}>Borrar</button>
                 </div>
               </div>
@@ -210,7 +230,7 @@ function EditForm({ p, label, onSave, onCancel }) {
         <div className="field" style={{ flex: 2, minWidth: 200 }}><label>Etiquetas (separadas por coma)</label><input value={f.tags} onChange={set("tags")} /></div>
       </div>
       <div style={{ display: "flex", gap: 10 }}>
-        <button className="btn-primary" disabled={uploading || !f.image}>Guardar</button>
+        <button className="btn-primary" disabled={uploading || (p.image && !f.image)}>Guardar</button>
         <button type="button" className="btn-ghost" onClick={onCancel}>Cancelar</button>
       </div>
       {err && <p className="error">{err}</p>}

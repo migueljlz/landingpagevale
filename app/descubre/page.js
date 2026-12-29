@@ -5,7 +5,7 @@ import Discover from "@/components/Discover";
 export const revalidate = 300;
 export const metadata = {
   title: `Descubre · ${SITE_NAME}`,
-  description: "Desliza y descubre chicas IA de Telegram, Patreon y Fanvue: a la izquierda descartas, a la derecha ves otras parecidas.",
+  description: "Desliza y descubre chicas IA de Telegram, Patreon, Fanvue, TikTok e Instagram: a la izquierda descartas, a la derecha ves otras parecidas.",
   alternates: { canonical: "/descubre" },
 };
 

@@ -32,13 +32,15 @@ En Vercel abre tu proyecto → **Analytics** → **Enable** (Web Analytics, grat
 
 Reglas: canal nuevo → se publica; canal que sigue → se actualizan miembros (nombre, descripción y foto solo si no los editaste a mano); canal que ya no está en ninguna carpeta → **se elimina con sus imágenes** (también al quitar una carpeta); si vuelve, entra como nuevo. Si sigue en la carpeta pero se quedó sin foto o sin link público, solo se oculta. Para no borrar por error: si Telegram falla o devuelve la carpeta vacía no se toca nada, y si de golpe faltan más de la mitad de los canales (10 o más) primero se ocultan y se eliminan en la siguiente sincronización si siguen faltando. La galería se ordena por seguidores y muestra al inicio la tarjeta “¿Las quieres a todas?” con los links de cada carpeta (en celular, después de las 4 primeras chicas). El nombre que ve el público se cambia con **Renombrar** en el panel de carpetas.
 
-## Patreon y Fanvue
-En `/admin` → **🧡 Patreon** o **💚 Fanvue** pega uno o varios links (uno por línea; el texto que no sea link se ignora). Se leen solos el nombre, la descripción y la foto de la página pública de cada creadora, y aparecen en `/patreon` y `/fanvue`.
+## Patreon, Fanvue, TikTok e Instagram
+En `/admin` → **🔗 Plataformas** elige la plataforma y pega tu lista (uno por línea; el texto que no sea link se ignora). En Patreon, Fanvue y TikTok se leen solos el nombre, la descripción y la foto de la página pública, y aparecen en `/patreon`, `/fanvue` y `/tiktok`. Cada sección sale en el menú cuando tiene al menos una chica visible.
+- En TikTok e Instagram también puedes pegar solo `@usuario`.
+- **Instagram** no deja leer perfiles sin iniciar sesión: escribe el nombre junto al link (`https://www.instagram.com/usuario | Nombre`) y sube la foto con **📷 Subir foto**. Tampoco se detectan sus links rotos.
 - En Fanvue el link se guarda limpio: se quita todo lo que va después de `?` (p. ej. `?free_trial=…`).
 - Cada día (cron de `vercel.json`, 16:30 UTC) se vuelven a revisar; lo que edites a mano (nombre, frase, descripción, foto) se respeta.
 - Si una página ya no existe se marca **LINK ROTO** arriba del panel, deja de mostrarse y puedes ocultarla o eliminarla.
 - Si la creadora no tiene foto de perfil sale **SIN FOTO** y no se muestra hasta que le subas una con Editar.
-- Para añadir otra plataforma: un lector nuevo en `PLATFORMS` de `lib/creators.js` y su nombre en `CREATOR_PLATFORMS` de `lib/store.js`.
+- Para añadir otra plataforma: un lector nuevo en `PLATFORMS` de `lib/creators.js` y su nombre en `CREATOR_PLATFORMS`, `CREATOR_KEYS` y `CREATOR_PREFIX` de `lib/store.js`; además su página en `app/`, y su nombre, icono y color en `Gallery`, `Discover`, `CreatorsPanel`, `AdminPanel` y `AdminStats`.
 
 ## Caché y buscadores
 - Las fotos se sirven en WebP y reducidas con el optimizador de Vercel (`components/Photo.js`, tamaños en `next.config.mjs`); si falla o se agota el cupo, se muestra la original.
@@ -60,7 +62,7 @@ En `/admin` → **🧡 Patreon** o **💚 Fanvue** pega uno o varios links (uno 
 Tras 5 intentos de login en 15 minutos desde la misma conexión, se bloquea hasta que pase ese tiempo. Entrar bien reinicia la cuenta. No se guarda la IP, solo una huella que caduca sola.
 
 ## Estadísticas del admin
-`/admin` está dividido en pestañas. En **📊 Resumen**: visitas, personas, nuevos seguidores y clics de hoy, ayer o 7 días (comparados con el periodo anterior), gráfica de 14 días, podio y perfiles con más clics, destinos (Telegram, Patreon, Fanvue, carpetas) y fichas más vistas. Los clics de cada carpeta de «¿Las quieres a todas?» están en **📲 Carpetas**.
+`/admin` está dividido en pestañas. En **📊 Resumen**: visitas, personas, nuevos seguidores y clics de hoy, ayer o 7 días (comparados con el periodo anterior), gráfica de 14 días, podio y perfiles con más clics, destinos (Telegram, Patreon, Fanvue, TikTok, Instagram, carpetas) y fichas más vistas. Los clics de cada carpeta de «¿Las quieres a todas?» están en **📲 Carpetas**.
 - **Nuevos seguidores** son los toques al botón de Telegram de los perfiles; Telegram no informa quién se queda en el canal.
 - Las visitas las cuenta el propio sitio (`/api/ping`), sin bots ni páginas del admin. Se guardan 16 días en Redis.
 - Los días se cuentan con la hora de México; para otra zona define `STATS_TZ` (p. ej. `America/Bogota`).

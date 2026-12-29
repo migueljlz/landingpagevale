@@ -5,7 +5,7 @@ import FoldersPanel from "./FoldersPanel";
 import AdminsPanel from "./AdminsPanel";
 import CreatorsPanel from "./CreatorsPanel";
 import { Overview, Audience, FolderStats } from "./AdminStats";
-import { num } from "./AdminCharts";
+import { num, Seg } from "./AdminCharts";
 import { compress } from "./compress";
 import { isInactive, daysSince, INACTIVE_DAYS, hiddenReason } from "@/lib/visibility";
 import { duplicateGroups } from "@/lib/duplicates";
@@ -18,8 +18,10 @@ const EMPTY = {
 
 const TABS = [
   ["resumen", "📊 Resumen"], ["publico", "🌎 Público"], ["perfiles", "💃 Perfiles"], ["carpetas", "📲 Carpetas"],
-  ["plataformas", "🔗 Patreon y Fanvue"], ["revisar", "🔎 Revisar"], ["equipo", "👥 Equipo"],
+  ["plataformas", "🔗 Plataformas"], ["revisar", "🔎 Revisar"], ["equipo", "👥 Equipo"],
 ];
+
+const PLATFORM_TABS = [["patreon", "🧡 Patreon"], ["fanvue", "💚 Fanvue"], ["tiktok", "🎵 TikTok"], ["instagram", "📸 Instagram"]];
 
 export default function AdminPanel({ initial, storage, folders = [], tgReady, admins = [], me, creators = {}, stats }) {
   // La pestaña va en la dirección (#perfiles) para volver a ella al recargar
@@ -41,6 +43,7 @@ export default function AdminPanel({ initial, storage, folders = [], tgReady, ad
   }
 
   const [profiles, setProfiles] = useState(initial);
+  const [platform, setPlatform] = useState("patreon");
   const [form, setForm] = useState(EMPTY);
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState("");
@@ -166,8 +169,8 @@ export default function AdminPanel({ initial, storage, folders = [], tgReady, ad
         <FoldersPanel initialFolders={folders} tgReady={tgReady} />
       </View>
       <View id="plataformas" tab={tab}>
-        <CreatorsPanel platform="patreon" initial={creators.patreon || []} />
-        <CreatorsPanel platform="fanvue" initial={creators.fanvue || []} />
+        <div style={{ marginBottom: 16 }}><Seg label="Plataforma" options={PLATFORM_TABS} value={platform} onChange={setPlatform} /></div>
+        {PLATFORM_TABS.map(([k]) => <div key={k} hidden={platform !== k}><CreatorsPanel platform={k} initial={creators[k] || []} /></div>)}
       </View>
       <View id="equipo" tab={tab}>
         <AdminsPanel initialAdmins={admins} me={me.username} />

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { COUNTRIES, flag } from "@/lib/countries";
 import {
   IconGallery, IconTrend, IconStar, IconSpark, IconSearch, IconEye, IconUsers,
-  IconCrown, IconDice, IconTelegram, IconPatreon, IconFanvue, IconX,
+  IconCrown, IconDice, IconTelegram, IconPatreon, IconFanvue, IconTiktok, IconInstagram, IconX,
 } from "./Icons";
 import AgeGate from "./AgeGate";
 import Photo from "./Photo";
@@ -32,9 +32,11 @@ const SECTIONS = {
   telegram: { label: "Telegram", path: "/", Icon: IconTelegram },
   patreon: { label: "Patreon", path: "/patreon", Icon: IconPatreon, btn: "pt-btn" },
   fanvue: { label: "Fanvue", path: "/fanvue", Icon: IconFanvue, btn: "fv-btn" },
+  tiktok: { label: "TikTok", path: "/tiktok", Icon: IconTiktok, btn: "tk-btn" },
+  instagram: { label: "Instagram", path: "/instagram", Icon: IconInstagram, btn: "ig-btn" },
 };
 
-// En Patreon/Fanvue no hay seguidores ni actividad: se ordena por destacadas (orden del admin) o por clics
+// En las demás plataformas no hay seguidores ni actividad: se ordena por destacadas (orden del admin) o por clics
 const SORTS_CREATORS = [
   { id: "members", label: "Recomendadas", short: "Recomendadas", key: () => 0 },
   { id: "trending", label: "Tendencia aquí", short: "Tendencia", key: (p) => p.clicks || 0 },
@@ -55,6 +57,12 @@ export default function Gallery({ profiles, folders = [], siteName, platform = "
   const [limit, setLimit] = useState(PAGE);
   const [ready, setReady] = useState(false);
   const sentinel = useRef(null);
+  // En celular, la sección actual queda a la vista en la fila de secciones
+  const sectionsNav = useRef(null);
+  useEffect(() => {
+    const nav = sectionsNav.current, on = nav?.querySelector(".on");
+    if (on) nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
+  }, []);
 
   // Lee los filtros de la dirección al abrir la página
   useEffect(() => {
@@ -158,6 +166,16 @@ export default function Gallery({ profiles, folders = [], siteName, platform = "
           </label>
         </header>
 
+        {/* En celular las secciones van aquí arriba (en computadora están en el menú lateral) */}
+        {menu.length > 1 && (
+          <nav className="sorts m-sections" ref={sectionsNav} aria-label="Secciones">
+            {menu.map((k) => {
+              const { label, path, Icon } = SECTIONS[k];
+              return <a key={k} href={path} className={`sort ${platform === k ? "on" : ""}`} aria-current={platform === k ? "page" : undefined}><Icon width={16} height={16} /> {label}</a>;
+            })}
+          </nav>
+        )}
+
         {star && (
           <section className="daily" aria-label={daily.title}>
             <h2>{daily.title}</h2>
@@ -218,10 +236,6 @@ export default function Gallery({ profiles, folders = [], siteName, platform = "
             <Icon /><span>{label}</span>
           </button>
         ))}
-        {menu.filter((k) => k !== platform).map((k) => {
-          const { label, path, Icon } = SECTIONS[k];
-          return <a key={k} href={path}><Icon /><span>{label}</span></a>;
-        })}
       </nav>
 
       <AgeGate siteName={siteName} />

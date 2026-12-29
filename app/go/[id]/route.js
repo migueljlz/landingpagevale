@@ -4,7 +4,7 @@ import { BOT } from "@/lib/audience";
 
 const COOKIE = "mf_clk";
 
-// Cuenta el clic y redirige al canal de Telegram (o a un post concreto con ?post=123) a su página de Patreon / Fanvue, o a una carpeta de Telegram
+// Cuenta el clic y redirige al canal de Telegram (o a un post concreto con ?post=123) a su página de Patreon, Fanvue, TikTok o Instagram, o a una carpeta de Telegram
 export async function GET(req, { params }) {
   const { id } = await params;
   let target = null;
