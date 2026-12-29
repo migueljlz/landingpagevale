@@ -1,6 +1,7 @@
 import { getProfile, findCreator, addClick } from "@/lib/store";
 import { getFolders } from "@/lib/telegramSync";
 import { BOT } from "@/lib/audience";
+import { logError } from "@/lib/errors";
 
 const COOKIE = "mf_clk";
 
@@ -27,7 +28,7 @@ export async function GET(req, { params }) {
   const seen = (req.headers.get("cookie") || "").match(new RegExp(`${COOKIE}=([\\w.-]*)`))?.[1]?.split(".").filter(Boolean) || [];
   const res = new Response(null, { status: 302, headers: { Location: target } });
   if (!BOT.test(req.headers.get("user-agent") || "") && !seen.includes(id)) {
-    await addClick(id).catch(() => {});
+    await addClick(id).catch((e) => logError("contar clic", e));
     const next = [id, ...seen].slice(0, 40).join(".");
     res.headers.append("Set-Cookie", `${COOKIE}=${next}; Path=/go; Max-Age=3600; HttpOnly; SameSite=Lax`);
   }

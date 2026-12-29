@@ -1,44 +1,48 @@
-import { isAdmin } from "@/lib/auth";
+import { currentAdmin } from "@/lib/auth";
 import { refreshCreator, updateCreator, deleteCreator } from "@/lib/creators";
 import { refreshPublicPages } from "@/lib/refresh";
+import { safe, readBody } from "@/lib/errors";
+import { audit } from "@/lib/audit";
+import { countDeletes } from "@/lib/alerts";
 
 export const maxDuration = 60;
 const deny = () => Response.json({ error: "No autorizado" }, { status: 401 });
-const fail = (e) => Response.json({ error: e.message }, { status: 400 });
+const missing = () => Response.json({ error: "No existe" }, { status: 404 });
+const log = (req, me, type, platform, p) =>
+  audit({ type, user: me.username, detail: `${platform}: ${p.name || p.vanity}`, headers: req.headers });
 
 // Vuelve a leer la página (datos, foto y si el link funciona)
-export async function POST(req, { params }) {
-  if (!(await isAdmin())) return deny();
+export const POST = safe(async (req, { params }) => {
+  const me = await currentAdmin();
+  if (!me) return deny();
   const { platform, id } = await params;
-  try {
-    const p = await refreshCreator(platform, id);
-    refreshPublicPages();
-    return p ? Response.json(p) : Response.json({ error: "No existe" }, { status: 404 });
-  } catch (e) {
-    return fail(e);
-  }
-}
+  const p = await refreshCreator(platform, id);
+  refreshPublicPages();
+  if (!p) return missing();
+  await log(req, me, "creadora_revisada", platform, p);
+  return Response.json(p);
+});
 
-export async function PUT(req, { params }) {
-  if (!(await isAdmin())) return deny();
+export const PUT = safe(async (req, { params }) => {
+  const me = await currentAdmin();
+  if (!me) return deny();
   const { platform, id } = await params;
-  try {
-    const p = await updateCreator(platform, id, await req.json());
-    refreshPublicPages();
-    return p ? Response.json(p) : Response.json({ error: "No existe" }, { status: 404 });
-  } catch (e) {
-    return fail(e);
-  }
-}
+  const p = await updateCreator(platform, id, await readBody(req));
+  refreshPublicPages();
+  if (!p) return missing();
+  await log(req, me, "creadora_editada", platform, p);
+  return Response.json(p);
+});
 
-export async function DELETE(req, { params }) {
-  if (!(await isAdmin())) return deny();
+export const DELETE = safe(async (req, { params }) => {
+  const me = await currentAdmin();
+  if (!me) return deny();
   const { platform, id } = await params;
-  try {
-    const ok = await deleteCreator(platform, id);
-    refreshPublicPages();
-    return Response.json({ ok });
-  } catch (e) {
-    return fail(e);
+  const gone = await deleteCreator(platform, id);
+  refreshPublicPages();
+  if (gone) {
+    await log(req, me, "creadora_borrada", platform, gone);
+    await countDeletes(me.username);
   }
-}
+  return Response.json({ ok: Boolean(gone) });
+});

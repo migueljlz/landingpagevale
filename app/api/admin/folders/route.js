@@ -1,40 +1,41 @@
-import { isAdmin } from "@/lib/auth";
-import { addFolder, removeFolder, renameFolder, folderLabel } from "@/lib/telegramSync";
+import { currentAdmin } from "@/lib/auth";
+import { addFolder, removeFolder, renameFolder, folderLabel, slugFromLink } from "@/lib/telegramSync";
 import { refreshPublicPages } from "@/lib/refresh";
+import { safe, readBody } from "@/lib/errors";
+import { audit } from "@/lib/audit";
+import { countDeletes } from "@/lib/alerts";
 
-export async function POST(req) {
-  if (!(await isAdmin())) return Response.json({ error: "No autorizado" }, { status: 401 });
-  const { link } = await req.json().catch(() => ({}));
-  try {
-    const folders = await addFolder(link);
-    refreshPublicPages();
-    return Response.json({ folders });
-  } catch (e) {
-    return Response.json({ error: e.message }, { status: 400 });
-  }
-}
+const deny = () => Response.json({ error: "No autorizado" }, { status: 401 });
+
+export const POST = safe(async (req) => {
+  const me = await currentAdmin();
+  if (!me) return deny();
+  const { link } = await readBody(req);
+  const folders = await addFolder(link);
+  refreshPublicPages();
+  await audit({ type: "carpeta_añadida", user: me.username, detail: slugFromLink(link), headers: req.headers });
+  return Response.json({ folders });
+});
 
 // Cambia el nombre que ve el público (vacío = el automático)
-export async function PATCH(req) {
-  if (!(await isAdmin())) return Response.json({ error: "No autorizado" }, { status: 401 });
-  const { slug, label } = await req.json().catch(() => ({}));
-  try {
-    const folders = await renameFolder(slug, label);
-    refreshPublicPages();
-    return Response.json({ shown: folderLabel(folders.find((f) => f.slug === slug)) });
-  } catch (e) {
-    return Response.json({ error: e.message }, { status: 400 });
-  }
-}
+export const PATCH = safe(async (req) => {
+  const me = await currentAdmin();
+  if (!me) return deny();
+  const { slug, label } = await readBody(req);
+  const folders = await renameFolder(slug, label);
+  refreshPublicPages();
+  const shown = folderLabel(folders.find((f) => f.slug === slug));
+  await audit({ type: "carpeta_renombrada", user: me.username, detail: shown || slug, headers: req.headers });
+  return Response.json({ shown });
+});
 
-export async function DELETE(req) {
-  if (!(await isAdmin())) return Response.json({ error: "No autorizado" }, { status: 401 });
-  const { slug } = await req.json().catch(() => ({}));
-  try {
-    const res = await removeFolder(slug);
-    refreshPublicPages();
-    return Response.json(res);
-  } catch (e) {
-    return Response.json({ error: e.message }, { status: 400 });
-  }
-}
+export const DELETE = safe(async (req) => {
+  const me = await currentAdmin();
+  if (!me) return deny();
+  const { slug } = await readBody(req);
+  const res = await removeFolder(slug);
+  refreshPublicPages();
+  await audit({ type: "carpeta_quitada", user: me.username, detail: `${slug} (${res.removed} perfiles eliminados)`, headers: req.headers });
+  await countDeletes(me.username, Math.max(1, res.removed));
+  return Response.json(res);
+});

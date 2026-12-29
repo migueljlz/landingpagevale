@@ -4,6 +4,7 @@ import { COUNTRIES, flag } from "@/lib/countries";
 import FoldersPanel from "./FoldersPanel";
 import AdminsPanel from "./AdminsPanel";
 import CreatorsPanel from "./CreatorsPanel";
+import ActivityPanel from "./ActivityPanel";
 import { Overview, Audience, FolderStats } from "./AdminStats";
 import { num, Seg } from "./AdminCharts";
 import { compress } from "./compress";
@@ -20,15 +21,17 @@ const TABS = [
   ["resumen", "📊 Resumen"], ["publico", "🌎 Público"], ["perfiles", "💃 Perfiles"], ["carpetas", "📲 Carpetas"],
   ["plataformas", "🔗 Plataformas"], ["revisar", "🔎 Revisar"], ["equipo", "👥 Equipo"],
 ];
+const SUPER_TABS = [...TABS, ["actividad", "🛡 Actividad"]]; // solo para el súper admin
 
 const PLATFORM_TABS = [["patreon", "🧡 Patreon"], ["fanvue", "💚 Fanvue"], ["tiktok", "🎵 TikTok"], ["instagram", "📸 Instagram"]];
 
 export default function AdminPanel({ initial, storage, folders = [], tgReady, admins = [], me, creators = {}, stats }) {
+  const myTabs = me.isSuper ? SUPER_TABS : TABS;
   // La pestaña va en la dirección (#perfiles) para volver a ella al recargar
   const [tab, setTab] = useState("resumen");
   useEffect(() => {
     const h = location.hash.slice(1);
-    if (TABS.some(([k]) => k === h)) setTab(h);
+    if (myTabs.some(([k]) => k === h)) setTab(h);
   }, []);
   // En celular, la pestaña elegida queda a la vista
   const tabs = useRef(null);
@@ -137,7 +140,7 @@ export default function AdminPanel({ initial, storage, folders = [], tgReady, ad
       </header>
 
       <nav ref={tabs} className="admin-tabs" aria-label="Secciones del panel">
-        {TABS.map(([k, l]) => (
+        {myTabs.map(([k, l]) => (
           <button key={k} type="button" className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined} onClick={() => go(k)}>
             {l}
             {k === "revisar" && review > 0 && <small>{review}</small>}
@@ -173,8 +176,9 @@ export default function AdminPanel({ initial, storage, folders = [], tgReady, ad
         {PLATFORM_TABS.map(([k]) => <div key={k} hidden={platform !== k}><CreatorsPanel platform={k} initial={creators[k] || []} /></div>)}
       </View>
       <View id="equipo" tab={tab}>
-        <AdminsPanel initialAdmins={admins} me={me.username} />
+        <AdminsPanel initialAdmins={admins} me={me.username} isSuper={me.isSuper} />
       </View>
+      {me.isSuper && <View id="actividad" tab={tab}><ActivityPanel active={tab === "actividad"} /></View>}
 
       <View id="revisar" tab={tab}>
       {review === 0 && notDup.length === 0 && <div className="panel"><p className="stats-empty">✅ Todo en orden: no hay duplicados ni canales inactivos.</p></div>}

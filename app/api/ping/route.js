@@ -1,5 +1,6 @@
 import { addVisit, CREATOR_PLATFORMS } from "@/lib/store";
 import { BOT, deviceOf, placeOf } from "@/lib/audience";
+import { logError } from "@/lib/errors";
 
 // Cuenta una visita a una página pública (lo envía components/VisitPing.js al abrir cada página)
 export async function POST(req) {
@@ -12,6 +13,6 @@ export async function POST(req) {
     : ["descubre", ...CREATOR_PLATFORMS].some((s) => path === `/${s}`) ? path.slice(1)
     : /^\/chica\/[\w-]{1,40}$/.test(path || "") ? `chica:${path.split("/")[2]}`
     : null;
-  if (page) await addVisit(page, vid, { device: deviceOf(ua, touch === true), ...placeOf(req.headers) }).catch(() => {});
+  if (page) await addVisit(page, vid, { device: deviceOf(ua, touch === true), ...placeOf(req.headers) }).catch((e) => logError("contar visita", e));
   return new Response(null, { status: 204 });
 }

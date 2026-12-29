@@ -30,6 +30,8 @@ En Vercel abre tu proyecto → **Analytics** → **Enable** (Web Analytics, grat
 2. Reinicia `npm run dev`, entra a `/admin` y añade cada link `https://t.me/addlist/...` con **➕ Añadir carpeta** (puedes tener varias).
 3. En Vercel añade `TG_API_ID`, `TG_API_HASH`, `TG_SESSION` y `CRON_SECRET`. El cron de `vercel.json` corre cada día a las 12 pm de CDMX (18:00 UTC) y sincroniza todas las carpetas; a la 1 pm y 2 pm repasa solo las que fallaron o no alcanzaron a entrar. En el plan gratis de Vercel puede arrancar en cualquier minuto de esa hora (12:00–12:59).
 
+**Si Telegram anula la sesión** (se usó desde dos lugares a la vez): ejecuta `npm run tg:login` en tu computadora, pega el nuevo `TG_SESSION` en Vercel → **Environment Variables** y haz Redeploy. No sincronices en local con esa misma sesión.
+
 Reglas: canal nuevo → se publica; canal que sigue → se actualizan miembros (nombre, descripción y foto solo si no los editaste a mano); canal que ya no está en ninguna carpeta → **se elimina con sus imágenes** (también al quitar una carpeta); si vuelve, entra como nuevo. Si sigue en la carpeta pero se quedó sin foto o sin link público, solo se oculta. Para no borrar por error: si Telegram falla o devuelve la carpeta vacía no se toca nada, y si de golpe faltan más de la mitad de los canales (10 o más) primero se ocultan y se eliminan en la siguiente sincronización si siguen faltando. La galería se ordena por seguidores y muestra al inicio la tarjeta “¿Las quieres a todas?” con los links de cada carpeta (en celular, después de las 4 primeras chicas). El nombre que ve el público se cambia con **Renombrar** en el panel de carpetas.
 
 ## Patreon, Fanvue, TikTok e Instagram
@@ -59,7 +61,28 @@ En `/admin` → **🔗 Plataformas** elige la plataforma y pega tu lista (uno po
 - Se apagan solas si la persona activó "Reducir movimiento" en su teléfono.
 
 ## Seguridad del admin
-Tras 5 intentos de login en 15 minutos desde la misma conexión, se bloquea hasta que pase ese tiempo. Entrar bien reinicia la cuenta. No se guarda la IP, solo una huella que caduca sola.
+
+### Login
+- **Sin captcha:** tras 5 intentos en 15 minutos desde la misma conexión, se bloquea hasta que pase ese tiempo.
+- **Con captcha (Turnstile):** tras 5 fallos de una conexión, o 5 fallos contra un mismo usuario (exista o no), se pide la verificación antes de revisar la contraseña. Tras 10 desde la misma conexión, se bloquea. La cuenta nunca se bloquea. Si Redis falla, se pide siempre.
+- Entrar bien reinicia la cuenta. No se guarda la IP, solo una huella que caduca sola.
+
+### Permisos y actividad
+- Solo el **súper admin** (el de las variables de entorno) puede crear o eliminar administradores y ver la pestaña **🛡 Actividad**.
+- La actividad guarda los últimos 1000 eventos (entradas, cambios, sincronizaciones, errores) con fecha, usuario, país y una huella de la conexión. Nunca contraseñas ni IP.
+- Ante un error inesperado el usuario solo ve `Algo salió mal. Código: XXXXXX`. El detalle está en los logs del servidor (Vercel → **Logs**): busca ese código.
+
+### Activar el captcha (Cloudflare Turnstile, gratis)
+1. En [dash.cloudflare.com](https://dash.cloudflare.com) → **Turnstile** → **Add widget**, pon tu dominio (p. ej. `tuproyecto.vercel.app`).
+2. Copia las claves en Vercel como `NEXT_PUBLIC_TURNSTILE_SITE_KEY` y `TURNSTILE_SECRET_KEY`.
+3. **Redeploy** (la clave pública se incluye al construir el sitio). Solo se activa si están las dos.
+
+### Activar los avisos por correo (Resend)
+1. Crea una cuenta en [resend.com](https://resend.com) → **API Keys** → **Create API Key**.
+2. En Vercel añade `RESEND_API_KEY` y `ALERT_EMAIL` (a dónde llegan los avisos) y haz Redeploy. Opcional: `ALERT_FROM` (remitente, por defecto `onboarding@resend.dev`).
+3. Sin un dominio verificado en Resend solo se puede enviar al correo de tu propia cuenta de Resend.
+
+Se avisa cuando: una conexión queda bloqueada por intentos (máx. 1 por hora), un usuario entra desde un país nuevo (el primero no avisa), se crea o elimina un admin, un admin borra 10 o más elementos en 10 minutos, falla una tarea automática o hay 10 o más errores en 10 minutos (máx. 1 por hora).
 
 ## Estadísticas del admin
 `/admin` está dividido en pestañas. En **📊 Resumen**: visitas, personas, nuevos seguidores y clics de hoy, ayer o 7 días (comparados con el periodo anterior), gráfica de 14 días, podio y perfiles con más clics, destinos (Telegram, Patreon, Fanvue, TikTok, Instagram, carpetas) y fichas más vistas. Los clics de cada carpeta de «¿Las quieres a todas?» están en **📲 Carpetas**.
