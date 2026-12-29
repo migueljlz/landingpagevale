@@ -40,6 +40,7 @@ En `/admin` → **🔗 Plataformas** elige la plataforma y pega tu lista (uno po
 - **Instagram** no deja leer perfiles sin iniciar sesión: escribe el nombre junto al link (`https://www.instagram.com/usuario | Nombre`) y sube la foto con **📷 Subir foto**. Tampoco se detectan sus links rotos.
 - En Fanvue el link se guarda limpio: se quita todo lo que va después de `?` (p. ej. `?free_trial=…`).
 - Cada día (cron de `vercel.json`, 16:30 UTC) se vuelven a revisar; lo que edites a mano (nombre, frase, descripción, foto) se respeta.
+- Orden: primero las destacadas y luego las que más clics han tenido desde siempre; los empates se resuelven por publicaciones (Patreon) o "me gusta" (Fanvue). En `/patreon` también se puede ordenar por **Publican más**. Fanvue no informa cuántas publicaciones tiene cada una.
 - Si una página ya no existe se marca **LINK ROTO** arriba del panel, deja de mostrarse y puedes ocultarla o eliminarla.
 - Si la creadora no tiene foto de perfil sale **SIN FOTO** y no se muestra hasta que le subas una con Editar.
 - Para añadir otra plataforma: un lector nuevo en `PLATFORMS` de `lib/creators.js` y su nombre en `CREATOR_PLATFORMS`, `CREATOR_KEYS` y `CREATOR_PREFIX` de `lib/store.js`; además su página en `app/`, y su nombre, icono y color en `Gallery`, `Discover`, `CreatorsPanel`, `AdminPanel` y `AdminStats`.

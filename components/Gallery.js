@@ -36,11 +36,14 @@ const SECTIONS = {
   instagram: { label: "Instagram", path: "/instagram", Icon: IconInstagram, btn: "ig-btn" },
 };
 
-// En las demás plataformas no hay seguidores ni actividad: se ordena por destacadas (orden del admin) o por clics
+// En las demás plataformas no hay seguidores: por defecto van las que más clics han tenido desde siempre y,
+// si empatan, las que tienen más publicaciones (Patreon) o "me gusta" (Fanvue)
 const SORTS_CREATORS = [
-  { id: "members", label: "Recomendadas", short: "Recomendadas", key: () => 0 },
+  { id: "members", label: "Más populares", short: "Populares", key: (p) => p.totalClicks || 0, tie: (p) => p.posts || p.likes || 0 },
   { id: "trending", label: "Tendencia aquí", short: "Tendencia", key: (p) => p.clicks || 0 },
 ];
+// Solo Patreon dice cuántas publicaciones tiene cada una
+const SORTS_PATREON = [...SORTS_CREATORS, { id: "posts", label: "Publican más", short: "Publican más", key: (p) => p.posts || 0 }];
 const PAGE = 24;
 
 // Los filtros se guardan en la dirección (?vista=new&orden=active…): se pueden compartir y "atrás" los conserva
@@ -48,7 +51,7 @@ const PARAMS = { view: ["vista", "all"], q: ["q", ""], sort: ["orden", "members"
 
 export default function Gallery({ profiles, folders = [], siteName, platform = "telegram", sections = [], daily = null }) {
   const isCreators = platform !== "telegram";
-  const sorts = isCreators ? SORTS_CREATORS : SORTS;
+  const sorts = platform === "patreon" ? SORTS_PATREON : isCreators ? SORTS_CREATORS : SORTS;
   const menu = ["telegram", ...sections.filter((s) => SECTIONS[s])];
   if (!menu.includes(platform)) menu.push(platform);
   const [view, setView] = useState("all");
@@ -98,7 +101,7 @@ export default function Gallery({ profiles, folders = [], siteName, platform = "
     const s = sorts.find((x) => x.id === sort) || sorts[0];
     // Con el orden por defecto las destacadas van primero; con los demás manda el criterio elegido
     l = [...l].sort((a, b) =>
-      (sort === "members" ? (b.featured ? 1 : 0) - (a.featured ? 1 : 0) : 0) || s.key(b) - s.key(a));
+      (sort === "members" ? (b.featured ? 1 : 0) - (a.featured ? 1 : 0) : 0) || s.key(b) - s.key(a) || (s.tie ? s.tie(b) - s.tie(a) : 0));
     return l;
   }, [profiles, view, q, sort, sorts]);
 
@@ -222,7 +225,7 @@ export default function Gallery({ profiles, folders = [], siteName, platform = "
             {showJoin && <JoinCard folders={folders} total={profiles.length} />}
             {list.slice(0, limit).map((p, i) => (
               isCreators
-                ? <CreatorCard key={p.id} p={p} platform={platform} eager={i < 4} rank={sort !== "members" ? i + 1 : 0} />
+                ? <CreatorCard key={p.id} p={p} sort={sort} platform={platform} eager={i < 4} rank={sort !== "members" ? i + 1 : 0} />
                 : <Card key={p.id} p={p} sort={sort} eager={i < 4} rank={sort !== "members" ? i + 1 : 0} />
             ))}
           </div>
@@ -291,7 +294,7 @@ function Card({ p, rank, eager, sort }) {
   );
 }
 
-function CreatorCard({ p, rank, platform, eager }) {
+function CreatorCard({ p, sort, rank, platform, eager }) {
   const go = `/go/${p.id}`;
   const { label, Icon, btn } = SECTIONS[platform];
   return (
@@ -304,6 +307,7 @@ function CreatorCard({ p, rank, platform, eager }) {
           {rank > 0 && rank <= 3 && <span className="badge hot">🔥 #{rank}</span>}
           {isNew(p) && <span className="badge new">NUEVA</span>}
         </div>
+        {sort === "posts" && p.posts > 0 && <span className="card-stat" title="Publicaciones"><IconGallery width={13} height={13} /> {compact(p.posts)}</span>}
       </div>
       <div className="info">
         <h3><span>{p.name}</span> {p.featured && <IconStar className="star" width={16} height={16} />}</h3>
